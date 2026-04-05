@@ -1,0 +1,101 @@
+# Docker Network
+
+Quando o Docker é instalado, ele cria automaticamente uma bridge virtual chamada "docker0".
+Essa bridge é a interface de rede padrão que gerencia a comunicação entre containers
+e entre containers e o host.
+
+Cada container recebe um IP interno nessa rede. O Docker também configura regras de
+iptables (Netfilter) para rotear o tráfego corretamente.
+
+---
+
+## Modos de rede (--network)
+
+    bridge (padrão)
+        Cada container recebe sua própria interface de rede conectada à bridge docker0.
+        Containers na mesma bridge podem se comunicar pelo IP ou pelo nome (em redes
+        customizadas). É o modo padrão quando nenhum --network é especificado.
+
+    host
+        O container compartilha diretamente a interface de rede do host.
+        Não há isolamento de rede — o container usa as portas do host diretamente.
+        Melhor performance de rede, mas menos isolamento.
+        Exemplo: docker run --network host nginx
+
+    none
+        O container não possui nenhuma interface de rede (exceto loopback).
+        Usado para containers que não precisam de acesso à rede.
+
+    overlay
+        Permite comunicação entre containers em hosts diferentes dentro de um Swarm.
+        Cria uma rede virtual que se estende por múltiplos hosts.
+
+    macvlan
+        Atribui um endereço MAC real ao container, fazendo-o aparecer como um
+        dispositivo físico na rede. Útil para integração com redes legadas.
+
+---
+
+## Gerenciando redes
+
+    # Lista todas as redes existentes
+    docker network ls
+
+    # Cria uma rede bridge customizada
+    docker network create minha_rede
+
+    # Cria uma rede com subnet e gateway definidos
+    docker network create --subnet 172.20.0.0/16 --gateway 172.20.0.1 minha_rede
+
+    # Exibe detalhes de uma rede (containers conectados, configurações)
+    docker network inspect minha_rede
+
+    # Conecta um container em execução a uma rede
+    docker network connect minha_rede <containerID>
+
+    # Desconecta um container de uma rede
+    docker network disconnect minha_rede <containerID>
+
+    # Remove uma rede (não pode ter containers conectados)
+    docker network rm minha_rede
+
+    # Remove todas as redes não utilizadas
+    docker network prune
+
+---
+
+## Flags de rede no docker run
+
+    --network <nome>        Define qual rede o container usará
+    --dns <ip>              Define o servidor DNS do container
+    --hostname <nome>       Define o hostname do container
+    --ip <ip>               Atribui um IP fixo ao container (requer rede customizada)
+    --mac-address <mac>     Define um MAC address para o container
+    --add-host <host>:<ip>  Adiciona uma entrada no /etc/hosts do container
+
+---
+
+## Mapeamento de portas
+
+    A flag -p mapeia uma porta do host para uma porta do container:
+
+    -p 8080:80          Porta 8080 do host → porta 80 do container (todas as interfaces)
+    -p 127.0.0.1:8080:80  Porta 8080 apenas no loopback do host → porta 80 do container
+    -p 80               Porta aleatória do host → porta 80 do container
+
+    --expose 80         Documenta que o container usa a porta 80, mas não publica no host
+                        (útil para comunicação entre containers na mesma rede)
+
+---
+
+## Comunicação entre containers
+
+    Em redes bridge customizadas (criadas com docker network create), os containers
+    podem se comunicar pelo nome do container, sem precisar conhecer o IP:
+
+    docker network create app_rede
+    docker run -d --name banco --network app_rede postgres
+    docker run -d --name api --network app_rede minha_api
+
+    Dentro do container "api", é possível acessar o banco pelo hostname "banco":
+        psql -h banco -U postgres

@@ -1,0 +1,127 @@
+# Docker Volumes
+
+Volumes são o mecanismo recomendado pelo Docker para persistir dados gerados e
+utilizados por containers. Por padrão, todo dado escrito dentro de um container
+é perdido quando ele é removido. Volumes resolvem esse problema armazenando os
+dados fora do ciclo de vida do container.
+
+Características principais:
+    - Existem independentemente dos containers (o container pode ser removido sem perder os dados)
+    - Podem ser compartilhados entre múltiplos containers simultaneamente
+    - São gerenciados pelo Docker e ficam em /var/lib/docker/volumes/ no host
+    - Têm melhor performance que bind mounts em Docker Desktop (Mac/Windows)
+
+---
+
+## Tipos de montagem
+
+    volume (recomendado)
+        Gerenciado pelo Docker. Você referencia pelo nome, não pelo caminho no host.
+        Ideal para dados de produção.
+
+    bind mount
+        Monta um diretório específico do host dentro do container.
+        Você controla exatamente onde os dados ficam no host.
+        Ideal para desenvolvimento (montar o código-fonte no container).
+
+    tmpfs mount
+        Armazena dados apenas na memória RAM do host. Não persiste em disco.
+        Ideal para dados sensíveis temporários.
+
+---
+
+## Gerenciando volumes
+
+    # Cria um volume nomeado
+    docker volume create meu_volume
+
+    # Lista todos os volumes
+    docker volume ls
+
+    # Exibe detalhes de um volume (localização no host, driver, etc.)
+    docker volume inspect meu_volume
+
+    # Descobre o caminho exato do volume no host
+    docker volume inspect --format '{{.Mountpoint}}' meu_volume
+
+    # Remove um volume (não pode estar em uso por nenhum container)
+    docker volume rm meu_volume
+
+    # Remove todos os volumes não utilizados por nenhum container
+    docker volume prune
+
+---
+
+## Montando volumes ao rodar um container
+
+    # Usando --mount (sintaxe explícita e recomendada)
+    docker container run -d \
+        --mount type=volume,source=meu_volume,target=/var/lib/mysql \
+        mysql:8
+
+    # Usando -v (sintaxe abreviada)
+    docker container run -d \
+        -v meu_volume:/var/lib/mysql \
+        mysql:8
+
+    Parâmetros do --mount:
+        type=volume         Tipo de montagem (volume, bind ou tmpfs)
+        source=meu_volume   Nome do volume (criado automaticamente se não existir)
+        target=/caminho     Caminho dentro do container onde o volume será montado
+        readonly            Opcional: monta o volume como somente leitura
+
+---
+
+## Bind mount (montar diretório do host)
+
+    # Monta o diretório atual do host em /app dentro do container
+    docker container run -d \
+        --mount type=bind,source=$(pwd),target=/app \
+        node:20-alpine
+
+    # Usando -v (sintaxe abreviada para bind mount)
+    docker container run -d \
+        -v $(pwd):/app \
+        node:20-alpine
+
+    Obs: em bind mounts, o source deve ser um caminho absoluto no host.
+
+---
+
+## Compartilhando volumes entre containers
+
+    # Cria o container "origem" com um volume em /dados
+    docker container create -v /dados --name origem alpine
+
+    # Cria um novo container montando o volume do container "origem"
+    docker container run -it --volumes-from origem alpine sh
+
+    O --volumes-from monta todos os volumes do container referenciado.
+
+---
+
+## Variáveis de ambiente
+
+    A flag -e passa variáveis de ambiente para o container, usadas pela aplicação
+    ou pela imagem para configuração:
+
+    docker container run -d \
+        -e MYSQL_ROOT_PASSWORD=senha_segura \
+        -e MYSQL_DATABASE=meu_banco \
+        mysql:8
+
+---
+
+## Backup de um volume
+
+    # Cria um arquivo .tar com o conteúdo do volume
+    docker container run --rm \
+        --mount type=volume,source=meu_volume,target=/dados \
+        --mount type=bind,source=$(pwd),target=/backup \
+        alpine tar czf /backup/backup.tar.gz -C /dados .
+
+    # Restaura o backup em um volume
+    docker container run --rm \
+        --mount type=volume,source=meu_volume,target=/dados \
+        --mount type=bind,source=$(pwd),target=/backup \
+        alpine tar xzf /backup/backup.tar.gz -C /dados

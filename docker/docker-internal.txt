@@ -1,0 +1,76 @@
+# Docker Internals
+
+O Docker não cria máquinas virtuais — ele usa recursos nativos do kernel Linux para
+isolar processos. Cada container é, na prática, um processo Linux com isolamento
+aplicado por um conjunto de tecnologias do kernel.
+
+---
+
+## Namespaces
+
+Namespaces são o mecanismo central de isolamento do Docker. Cada container recebe
+seu próprio conjunto de namespaces, criando a ilusão de um ambiente completamente
+separado, sem interferir nos outros containers ou no host.
+
+    PID Namespace
+        Cada container possui sua própria árvore de processos, com PIDs independentes.
+        O processo principal do container tem PID 1 dentro dele, mas um PID diferente
+        no host. Isso impede que um container veja ou interfira nos processos de outro.
+
+    Net Namespace
+        Cada container possui sua própria interface de rede, tabela de rotas e portas.
+        Isso permite que dois containers escutem na mesma porta (ex: 80) sem conflito,
+        pois cada um está em seu próprio namespace de rede.
+
+    Mnt Namespace (Mount)
+        Cada container possui seu próprio sistema de arquivos e pontos de montagem.
+        O container enxerga apenas os diretórios que foram montados para ele,
+        isolando completamente seu filesystem do host e dos outros containers.
+
+    IPC Namespace (Inter-Process Communication)
+        Isola os mecanismos de comunicação entre processos: filas de mensagens POSIX
+        e semáforos/memória compartilhada System V. Processos em containers diferentes
+        não conseguem se comunicar por esses mecanismos.
+
+    UTS Namespace (Unix Time-sharing System)
+        Isola o hostname e o nome de domínio do container. Cada container pode ter
+        seu próprio hostname sem afetar o hostname do host ou de outros containers.
+
+    User Namespace
+        Mapeia os usuários dentro do container para usuários diferentes no host.
+        Permite que um processo rode como root dentro do container, mas seja mapeado
+        para um usuário sem privilégios no host, aumentando a segurança.
+
+---
+
+## Netfilter
+
+O Netfilter é o subsistema de filtragem de pacotes do kernel Linux. O Docker o utiliza
+para criar regras de iptables que controlam o roteamento de tráfego de rede entre
+containers, entre containers e o host, e entre containers e a internet.
+É o que permite o mapeamento de portas (-p 8080:80) funcionar.
+
+---
+
+## Cgroups (Control Groups)
+
+Os cgroups são o mecanismo que o Docker usa para limitar e monitorar o uso de recursos
+do host por cada container. Sem cgroups, um único container poderia consumir toda a
+CPU ou memória do host, derrubando os demais.
+
+Recursos controlados pelos cgroups:
+    - CPU       Limita quanto de CPU o container pode usar (--cpus, --cpu-shares)
+    - Memória   Limita a RAM disponível para o container (-m, --memory)
+    - I/O       Limita a taxa de leitura/escrita em disco (--blkio-weight)
+    - Rede      Controle de banda de rede
+
+---
+
+## Como tudo se conecta
+
+    Quando você executa "docker run", o Docker:
+    1. Cria um novo conjunto de namespaces para isolar o processo
+    2. Aplica cgroups para limitar os recursos disponíveis
+    3. Configura regras de Netfilter para o roteamento de rede
+    4. Monta o filesystem da imagem usando Union File System (overlay2)
+    5. Inicia o processo principal do container dentro desse ambiente isolado

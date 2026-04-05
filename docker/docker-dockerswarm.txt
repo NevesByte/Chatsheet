@@ -1,0 +1,91 @@
+# Docker Swarm
+
+Docker Swarm é o orquestrador nativo do Docker. Ele agrupa múltiplos hosts Docker
+em um cluster (chamado de Swarm), distribuindo e gerenciando containers de forma
+automática entre eles. O Swarm decide qual host é o mais adequado para rodar cada
+container com base na disponibilidade de recursos.
+
+Conceitos fundamentais:
+    Manager   Nó responsável por gerenciar o cluster, distribuir tarefas e manter o estado desejado
+    Worker    Nó que executa os containers (tasks) distribuídos pelo Manager
+    Service   Definição declarativa de como um container deve rodar no Swarm (réplicas, portas, etc.)
+    Task      Uma instância de um container rodando dentro de um Service
+
+---
+
+## Inicializando e gerenciando o Swarm
+
+    # Inicializa o Swarm no host atual, tornando-o o primeiro Manager
+    docker swarm init
+
+    # Exibe o token para adicionar novos Workers ao Swarm
+    docker swarm join-token worker
+
+    # Exibe o token para adicionar novos Managers ao Swarm
+    docker swarm join-token manager
+
+    # Adiciona um host ao Swarm como Worker (executar no host que entrará no cluster)
+    docker swarm join --token <token_worker> <ip_manager>:2377
+
+    # Adiciona um host ao Swarm como Manager (executar no host que entrará no cluster)
+    docker swarm join --token <token_manager> <ip_manager>:2377
+
+    # Remove o host atual do Swarm (executar no nó que sairá)
+    docker swarm leave
+
+    # Força a saída de um Manager do Swarm
+    docker swarm leave --force
+
+---
+
+## Gerenciando nós (nodes)
+
+    # Lista todos os nós do Swarm com status e função
+    docker node ls
+
+    # Promove um Worker a Manager
+    docker node promote <nodeID>
+
+    # Rebaixa um Manager a Worker
+    docker node demote <nodeID>
+
+    # Remove um nó do Swarm (o nó precisa estar inativo)
+    docker node rm <nodeID>
+
+    # Exibe detalhes de um nó específico
+    docker node inspect <nodeID>
+
+---
+
+## Gerenciando Services
+
+    Um Service é a unidade de trabalho do Swarm. Ao criar um Service, o Swarm
+    garante que o número de réplicas definido esteja sempre rodando.
+
+    # Cria um novo Service
+    docker service create \
+        --name webserver \
+        --replicas 3 \
+        -p 8080:80 \
+        nginx:1.25-alpine
+
+    # Lista todos os Services ativos
+    docker service ls
+
+    # Lista os containers (tasks) de um Service com seus status e localização
+    docker service ps webserver
+
+    # Exibe detalhes completos de um Service (configuração, rede, etc.)
+    docker service inspect webserver
+
+    # Acompanha os logs de um Service em tempo real
+    docker service logs -f webserver
+
+    # Escala um Service (aumenta ou diminui o número de réplicas)
+    docker service scale webserver=5
+
+    # Atualiza a imagem de um Service com zero downtime (rolling update)
+    docker service update --image nginx:1.26-alpine webserver
+
+    # Remove um Service e todos os seus containers
+    docker service rm webserver

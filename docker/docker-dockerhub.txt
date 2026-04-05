@@ -1,0 +1,64 @@
+# Docker Hub
+
+O Docker Hub é o registry público oficial do Docker. É o repositório central onde
+imagens são armazenadas, versionadas e compartilhadas. Ao executar docker pull sem
+especificar um registry, o Docker busca automaticamente no Docker Hub.
+
+---
+
+## Autenticação
+
+    # Faz login no Docker Hub (solicita usuário e senha interativamente)
+    docker login
+
+    # Faz login especificando o usuário diretamente
+    docker login -u <usuario>
+
+    # Faz logout (remove as credenciais salvas localmente)
+    docker logout
+
+---
+
+## Trabalhando com imagens
+
+    # Baixa uma imagem do Docker Hub para a máquina local
+    docker pull <usuario>/<repositorio>:<tag>
+    Exemplo: docker pull nginx:1.25-alpine
+
+    # Envia uma imagem local para o Docker Hub
+    # A imagem precisa estar tagueada no formato <usuario>/<repositorio>:<tag>
+    docker push <usuario>/<repositorio>:<tag>
+
+    # Tagueia uma imagem local para o formato esperado pelo Docker Hub
+    docker tag minha_imagem:latest <usuario>/<repositorio>:<tag>
+
+---
+
+## Buscando imagens
+
+    # Busca imagens públicas no Docker Hub pelo nome
+    docker search <termo>
+    Exemplo: docker search nginx
+
+    # Filtra apenas imagens oficiais
+    docker search --filter is-official=true <termo>
+
+    # Limita o número de resultados
+    docker search --limit 5 <termo>
+
+---
+
+## Repositórios privados
+
+    Para usar repositórios privados, é necessário estar autenticado com docker login.
+    O Docker Hub oferece 1 repositório privado gratuito no plano free.
+    Para mais repositórios privados, é necessário um plano pago.
+
+---
+
+## Boas práticas
+
+    - Sempre use tags específicas (ex: nginx:1.25) em vez de "latest" em produção,
+      pois "latest" pode mudar e quebrar sua aplicação.
+    - Prefira imagens oficiais ou verificadas (ícone de selo no Docker Hub).
+    - Imagens baseadas em Alpine Linux são menores e mais seguras por padrão.

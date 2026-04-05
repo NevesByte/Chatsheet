@@ -1,0 +1,146 @@
+# Trabalhando com Docker
+
+O Docker funciona com um modelo cliente-servidor. O comando "docker" é o cliente
+que se comunica com o daemon do Docker (dockerd), que é quem de fato executa as
+operações: baixar imagens, criar containers, gerenciar redes, etc.
+
+---
+
+## Imagens
+
+    # Lista todas as imagens disponíveis localmente
+    docker image ls
+
+    # Baixa uma imagem do Docker Hub sem criar um container
+    docker image pull nginx:1.25-alpine
+
+    # Remove uma imagem local
+    docker image rm nginx:1.25-alpine
+
+    # Remove todas as imagens sem uso (sem containers associados)
+    docker image prune
+
+    # Exibe o histórico de camadas de uma imagem
+    docker image history nginx:1.25-alpine
+
+    Colunas exibidas pelo docker image ls:
+        REPOSITORY   Nome da imagem
+        TAG          Versão da imagem
+        IMAGE ID     Identificador único
+        CREATED      Data de criação
+        SIZE         Tamanho em disco
+
+---
+
+## Containers — Ciclo de vida
+
+    # Cria e inicia um container (baixa a imagem se necessário)
+    docker container run nginx
+
+    # Inicia em segundo plano (-d) e mapeia porta (-p)
+    docker container run -d -p 8080:80 nginx
+
+    # Para um container em execução (envia SIGTERM, aguarda, depois SIGKILL)
+    docker container stop <containerID>
+
+    # Inicia um container parado
+    docker container start <containerID>
+
+    # Para e reinicia um container
+    docker container restart <containerID>
+
+    # Remove um container parado
+    docker container rm <containerID>
+
+    # Remove um container em execução forçadamente
+    docker container rm -f <containerID>
+
+    # Remove todos os containers parados
+    docker container prune
+
+---
+
+## Containers — Listagem
+
+    # Lista apenas os containers em execução
+    docker container ls
+
+    # Lista todos os containers (em execução e parados)
+    docker container ls -a
+
+    Colunas exibidas:
+        CONTAINER ID   Identificador único
+        IMAGE          Imagem usada
+        COMMAND        Comando em execução
+        STATUS         Estado atual (Up, Exited, etc.)
+        PORTS          Mapeamento de portas
+        NAMES          Nome do container
+
+---
+
+## Modo interativo
+
+    # Entra no container com terminal interativo (-t = terminal, -i = stdin)
+    docker container run -it ubuntu bash
+
+    # Sai do container sem encerrá-lo
+    Ctrl + P, Q
+
+    # Volta a se conectar a um container em execução
+    docker container attach <containerID>
+
+    # Executa um comando em um container já em execução
+    docker container exec -it <containerID> bash
+
+    Diferença entre attach e exec:
+        attach    Conecta ao processo principal (PID 1) do container
+        exec      Abre um novo processo dentro do container (mais seguro para debug)
+
+---
+
+## Monitoramento
+
+    # Exibe o consumo de CPU, memória, rede e disco em tempo real
+    docker container stats <containerID>
+
+    # Exibe todos os processos em execução dentro de um container
+    docker container top <containerID>
+
+    # Exibe os logs de um container
+    docker container logs <containerID>
+
+    # Acompanha os logs em tempo real
+    docker container logs -f <containerID>
+
+    # Exibe as configurações estáticas completas de um container (JSON)
+    docker container inspect <containerID>
+
+---
+
+## Atualizando recursos de um container
+
+    # Atualiza os limites de recursos de um container em execução
+    docker container update <containerID> <flags>
+
+    Flags disponíveis:
+        -m ou --memory <valor>    Limita a memória (ex: -m 512m)
+        --cpus <valor>            Limita o uso de CPU (ex: --cpus 1.5)
+        --memory-swap <valor>     Limita memória + swap
+
+    Exemplo:
+        docker container update --memory 512m --cpus 1.0 <containerID>
+
+---
+
+## Daemonizando um container
+
+    A flag -d (detached) faz o container rodar em segundo plano,
+    liberando o terminal imediatamente após o início:
+
+    docker container run -d --name meu_nginx -p 8080:80 nginx
+
+    Para verificar se está rodando:
+        docker container ls
+
+    Para parar:
+        docker container stop meu_nginx
