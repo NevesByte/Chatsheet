@@ -1,0 +1,190 @@
+##Autenticação e Autorização
+A diferença fundamental
+ - Autenticação => quem você é
+ - Autorização => o que você pode fazer
+Sempre nessa ordem - você precisa saber quem é antes de decidir o que pode
+
+##JWT (JSON Web Token)
+É um token compacto e autocontido que carrega informações do usuário. Não precisa consultar o banco a cada requisição - tudo está dentro do token.
+
+Estrutura do JWT (3 partes sepradas.)
+
+[Header (Algoritmo)].[Payload (dados/claims)].[Signature (garante integridade)]
+"O payload decodificado é só JSON: 
+{
+    "sub": "1",
+    "name": "Victor",
+    "email": "victor@email.com",
+    "role": "Admin",
+    "exp": 1716239022
+}"
+
+O token não é criptografado - qualquer um pode ler o payload. A assinatura só garante que não foi adulterado. Nunca coloque senha ou dados sensíveis no token.
+
+###Bearer Token
+É a forma de enviar o JWT na requisição. Vai no header
+Authorization:
+
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
+
+1. Cliente faz POST /auth/login com email + senha
+2. Servidor valida, gera o JWT e retorna
+3. Cliente guarda o token (localStorage, memória, etc)
+4. Em toda requisição seguinte, envia o token no header
+5. Servidor valida o token e libera ou bloqueia
+
+
+##Configurando o Token no ASP.NET Core
+Instalando: dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer
+
+No Program.cs
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => 
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(
+                builder.Configuration["Jwt:Key"]!))
+        };
+    });
+
+app.UseAuthentication(); // antes
+app.UseAuthorization();  // depois
+
+##Gerando o Token (AuthService)
+public class AuthService
+{
+    private readonly IConfiguration _config;
+
+    public AuthService(IConfiguration config){
+        _config = config;
+    }
+
+    public string GerarToken(Usuario usuario)
+    {
+        var claims = new[]
+        {
+            //São as informações dentro do token - chave/valor que descrevem o usuário
+            // Lendo as claims no controller
+            /*
+                var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            */
+            new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
+            new Claim(ClaimTypes.Name, usuario.Nome),
+            new Claim(ClaimTypes.Email, usuario.Email),
+            new Claim(ClaimTypes.Role, usuario.Role)  // "Admin", "User", etc
+        },
+
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(_config["Jwt:Key"]!)
+        )
+
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmaSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: _config["Jwt:Issuer"],
+            audience: _config["Jwt:Audience"],
+            claims: claims,
+            expires: DateTime.UtcNow.AddHours(
+                int.Parse(_config["Jwt:ExpireInHours"]!)),
+            signingCredentials: creds
+        );
+
+        return new JwtSecurityTokenHandler().WriteToken(token); // serializa para string
+    }
+}
+
+Controler de login:
+[HttpPost("login")]
+public async Task<IActionResult> Login([FromBody] LoginDto dto)
+{
+    var usuario = await _userService.ValidarCredenciaisAsync(dto.Email, dto.Senha)
+    if (usuario is null)
+        return Unauthorized("Email ou senha inválidos")
+    
+    var token = _authService.GerarToekn(usuario);
+    return Ok(new {token});
+}
+
+##Roles
+São perfis de acesso. Você define no token e restringe endpoints por role
+//Exige que o usuário esteja autenticado
+[Authorize]
+public IActionResult SoAuthenticacao(){ }
+
+//Exige a role Admin
+[Authorize(Roles = "Admin")]
+public IActionResult SoAdmin(){ }
+
+[Authorize(Roles="Admin, Gerente")]
+public IActionResult AdminOuGerente() { }
+
+// Libera para todos, mesmo sem token
+[AllowAnonymous]
+public IActionResult Publico() { }
+
+
+##Policies
+São regras de autorização mais complexas que Roles. Você define a regra uma vez e reutiliza
+
+Criando e registrando no Program.cs
+builder.Services.AddAuthorization(options =>
+{
+    //Policy simples baseada em claim
+    options.AddPolicy("ApenasPlanosPremium", policy =>
+        policy.RequireClaim("plano", "Premium");
+    )
+
+    //Policy com múltiplas regras
+    options.AddPolicy("AdminBrasil", policy =>
+    {
+        policy.RequireRole("Admin");
+        policy.RequireClaim("")
+    });
+
+    //Policy com lógica customizada
+    options.AddPolicy("MaiorDeIdade", policy =>
+        policy.Requirements.Add(new MaiorDeIdadeRequirement(18)));
+
+    //Usando isso no controller:
+    /*
+        [Athorize(Policy = "Admin Brasil")]
+    */
+})
+
+##Indetity
+É o sistema completo de gerenciamento de usuários do ASP.NET Core. Já vem com tabelas, hashing de senha, roles, claims, etc...
+
+Instalando: dotnet add package Microsoft.AspNetCore.Identity.EntityFramewrokCore
+
+//No Model (Entidade)
+public class ApplicationUser : IdentityUser
+{
+    //Estende IdentityUser para adicionar campos
+    public string NomeCompleto { get; set; }
+    public DateTime DataNascimento { get; set; }
+}
+
+// Db Context herda de IdentityDbContext
+public class AppDbContext : IdentityDbContext<ApplicationUser>
+{
+     public AppDbContext(DbContextOptions options) : base(options) { }
+}
+
+//Registrando no Program.cs
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequiredUppercase = true;
+    options.Password.RequireNonAlphanumeric = false;
+    options.User.RequireUniqueEmail = true;
+})
+.AddEntityFrameworkStores<AppDbContext>()
+.AddDefaultTokenProviders();

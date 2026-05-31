@@ -1,0 +1,103 @@
+## O que é o entity framework core
+É um ORM (Object-Relational Mapper) da Microsoft. Ele faz a ponte entre o código C# e o banco de dados relacional, eliminando a necessidade de escrever SQL manualmente na maioria dos casos.
+
+##DbContext
+É a classe central do EF Core;
+Representa uma sessão com o banco de dados;
+"Aqui é onde você consulta, insere, atualiza e deleta dados"
+
+DbContext---------------------------------------------------
+public class AppDbContext : DbContext
+{
+    public AppDbContext(DbContextOptions<DbContextOptions> options) : base(options) {}
+
+    public DbSet<Produto> Produtos {get; set;}
+    public DbSet<Categoria> Categorias {get; set;}
+}
+
+Registrando no Program.cs 
+builder.Services.AddDbContext<AppDbContext>(options => 
+        options.UseSqlServer(builder.Configuration.GetConnectionString("Default Connection")))
+------------------------------------------------------------
+
+##DbSet
+Representa uma tabela no banco. É através dele que você faz as operações CRUD.
+DbSet-------------------------------------------------------
+//Cada DbSet<T> = uma tabela
+public DbSet<Produto> Produtos {get; set; }
+------------------------------------------------------------
+
+##Migrations
+São o controle de versão do seu banco de dados. Cada migration representa uma mudança no schema (criar tabela, criar coluna, etc...)
+
+Fluxo:------------------------------------------------------
+1. Criar uma migration após alterar o modelo
+dotnet ef migrations add CriarTabelasProdutos
+
+2. Aplicar ao banco
+dotnet ef database update
+
+3. Reverter para uma migration anterior
+dotnet ef database update NomeDaMigrationAnterior
+
+4. Removar a última migration (se ainda não aplicada)
+dotnet ef migrations remove
+------------------------------------------------------------
+
+##LINQ
+É a linguagem de consulta integrada ao C#. Com EF Core, você escreve consultas em C# e ele traduz para SQL
+
+------------------------------------------------------------
+//Filtrar
+var caros = await _context.Produtos
+    .Where(p => p.Preco > 100)
+    .ToListAsync();
+
+// Ordenar
+var ordenados = await _context.Produtos
+    .OrderBy(p => p.Nome)
+    .ToListAsync()
+
+//Projeção
+var nomes = await _context.Produto
+    .Select(x => x.Nome)
+    .ToListAsync()
+
+//Combinar
+var resultado = await _context.Produto
+    .Where(x => x.Ativo)
+    .OrderByProcessing(y => y.Preco)
+    .Take(10)
+    .ToListAsync();
+
+##Tracking vs No-Tracking
+ - Tracking (default)
+ O DbContext monitora as entidades carregadas. Se você alterar uma propriedade e chamar SaveChanges, ele detecta e salva automaticamente.
+------------------------------------------------------------
+var produto = await _context.Produtos.FindAsync(1)
+produto.Nome = "Novo nome";
+await _context.SaveChangesAsync();
+------------------------------------------------------------
+
+ - No-Tracking
+ Ideal para consultas de leitura. Mais rápido e usa menos memória porque o EF não precisa monitorar o estado.
+------------------------------------------------------------
+var produtos = await _context.Produtos
+    .AsNoTracking()
+    .ToListAsync();
+------------------------------------------------------------
+
+##Lazy Load
+Carrega os dados relacionados automaticamente quando você acessa a propriedade de navegação, mas só naquele momento (sob demanda).
+------------------------------------------------------------
+var produto = await _context.Produtos.FindAsync(1);
+var nomeCategoria = produto.Categoria.Nome;
+------------------------------------------------------------
+
+##Eager Loading
+Carrega os dados relacionados junto com a query principal, usando .include(). É a abordagem recomendada na maioria dos casos
+------------------------------------------------------------
+var produtos = await _context.Produtos
+    .include(p => p.Categoria)
+    .ToListAsync
+------------------------------------------------------------

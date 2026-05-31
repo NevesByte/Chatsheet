@@ -1,0 +1,134 @@
+##Por que testar ?
+Testes garantem que seu código faz o que deveria fazer, e que uma mudança futura não quebra o que já funcionava.
+ - Tipos de testes
+    - Unitário: Testa uma classe/método isolado, sem banco, sem HTTP
+    - Integração: Testa o fluxo completo (controller => service => banco)
+    - E2E: Testa a aplicação inteira como um usuário real faria
+
+##xUnit (Fact)
+É o framework de testes mais usados no ecossistema .NET
+Criando o projeto de testes
+
+dotnet new xunit -n MeuProjeto.Tests 
+dotnet add MeuProjeto.Tests reference MeuProjeto # referencia o projeto principal
+
+Estrutura básica de um teste:
+
+public class ProdutoServiceTest
+{
+    [Fact] // marca o método => Teste simples, roda somente uma vez
+    public void Calcular_Desconto_Deve_Retornar_Valor_Correto()
+    {
+        // Arrange → prepara os dados
+        var preco = 100m;
+        var desconto = 10m;
+
+        // Act → executa o que está sendo testado
+        var resultado = CalcularDesconto(preco, desconto);
+
+        // Assert → verifica o resultado
+        Asset.Equal(90m, resultado)
+    }
+}
+
+"O padrão Arrange / Act / Assert (AAA) é a estrutura que todo teste deve seguir."
+
+##xUnit (Theory)
+
+[Theory]
+[InlineData(100, 10, 90)] //preco, desconto, esperado
+[InlineData(200, 50, 150)]
+[InlineData(30, 0, 300)]
+public void Calcular_Desconto(decimal preco, decimal desconto, decimal esperado)
+{
+    var resultado = CalcularDesconto(preco, desconto);
+    Assert.Equal(esperado, resultado);
+}
+
+##Mocking
+Mock é um objeto falso que simula o comportamento de uma dependência real. Você controla exatamente o que ele retorna em cada cenpario.
+Sem mock => teste depende do banco => lenot frágil
+Com mock => testeé isolado -> rápido, confiável, controlável
+
+##Moq
+É a biblioteca de mocking mais popular do .NET
+Instalando no projeto de testes: dotnet add package Moq
+
+public class ProdutoServiceTests
+{
+    private readonly Mock<IProdutoRepository> _repositoryMock;
+    private readonly ProdutoService _service;
+
+    public ProdutoService(){
+        // cria o mock da interface
+        _repositoryMock = new Mock<IProdutoRepository>();
+
+        // injeta o mock no service (em vez do repositório real)
+        _service = new ProdutoService(_repositoryMock.Object);
+    }
+
+    [Fact]
+    public async Task GetById_Deve_Retornar_Produto_Quando_Existe(){
+        //Arrange
+        var produto = new Produto {Id = 1, Nome = "Notebook"};
+
+        //configura o mock: quando chamar GetByIdAsync(1), retorna o produto
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(produto);
+
+        //Act
+        var resultado = await _service.GetByIdAsync(1);
+
+        //Assert
+        Assert.NotNull(resultado);
+        Assert.Equal("Notebook", resultado.Nome)
+    }
+
+    [Fact]
+    public async Task GetById_Deve_Retornar_Null_Quando_Nao_Existe(){
+        //Arrange - mock retorna null
+        _repositoryMock
+            .SetUp(r => r.GetByIdAsync(99))
+            .ReturnsAsync((Produto?)null)
+
+        //Act
+        var resultado = await _service.GetByIdAsync(99);
+
+        //Assert
+        Assert.Null(resultado);
+    }
+}
+
+##Verificando se um método já foi chamado
+    // Assert — verifica se AddAsync foi chamado exatamente 1 vez
+    _repositoryMock.Verify(r => r.AddAsync(It.IsAny<Produto>()), Times.Once);
+
+    // verifica se SaveAsync também foi chamado
+    _repositoryMock.Verify(r => r.SaveAsync(), Times.Once);
+
+##It - matchers de argumentos dos métodos
+    // qualquer valor do tipo Produto
+    It.IsAny<Produto>()
+
+    // qualquer int maior que 0
+    It.Is<int>(id => id > 0)
+
+    // qualquer string não nula
+    It.IsNotNull<string>()
+
+##Assertions mais usadas do xUnit
+
+Assert.Equal(esperado, resultado);       // valores iguais
+Assert.NotEqual(esperado, resultado);    // valores diferentes
+Assert.True(condicao);                   // condição verdadeira
+Assert.False(condicao);                  // condição falsa
+Assert.Null(objeto);                     // objeto é null
+Assert.NotNull(objeto);                  // objeto não é null
+Assert.Empty(colecao);                   // coleção vazia
+Assert.NotEmpty(colecao);               // coleção não vazia
+Assert.Contains(item, colecao);          // item existe na coleção
+Assert.IsType<ProdutoDto>(resultado);    // é do tipo esperado
+Assert.ThrowsAsync<Exception>(() => ...) // lança a exceção esperada
+
+

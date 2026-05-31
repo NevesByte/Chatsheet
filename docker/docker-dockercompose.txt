@@ -1,0 +1,285 @@
+# Docker Compose
+
+Docker Compose é uma ferramenta para definir e rodar aplicações com múltiplos containers.
+Em vez de subir cada container manualmente com docker run, você descreve tudo em um único
+arquivo (docker-compose.yml) e sobe tudo com um comando só.
+
+Casos de uso ideais:
+    - Ambiente de desenvolvimento local (API + banco + cache + fila, tudo junto)
+    - Testes de integração
+    - Deploy em produção via Docker Swarm (usando docker stack)
+
+---
+
+## Estrutura padrão do docker-compose.yml
+
+    version: "3.9"          # Versão do formato do Compose (use sempre 3.x)
+
+    services:               # Aqui você define cada container da sua aplicação
+      nome_do_servico:
+        image: ...          # Imagem a usar (Docker Hub ou local)
+        build: ...          # Ou builda a partir de um Dockerfile
+        container_name: ... # Nome fixo para o container
+        restart: ...        # Política de reinício
+        ports: ...          # Mapeamento de portas
+        environment: ...    # Variáveis de ambiente
+        volumes: ...        # Volumes montados
+        networks: ...       # Redes que o serviço usa
+        depends_on: ...     # Dependências (sobe depois de outro serviço)
+        deploy: ...         # Configurações de deploy (usado com Swarm)
+
+    volumes:                # Declara volumes nomeados usados pelos serviços
+      nome_do_volume:
+
+    networks:               # Declara redes customizadas
+      nome_da_rede:
+
+---
+
+## Exemplo completo — Aplicação web com API, banco e cache
+
+    Cenário: uma API Node.js que usa PostgreSQL como banco e Redis como cache.
+
+    ┌─────────────────────────────────────────────────────────────┐
+    │  docker-compose.yml                                         │
+    │                                                             │
+    │   [nginx]  →  [api]  →  [postgres]                         │
+    │                    ↘  [redis]                               │
+    └─────────────────────────────────────────────────────────────┘
+
+```yaml
+version: "3.9"
+
+services:
+
+  # ── NGINX ── Proxy reverso que recebe as requisições e repassa para a API
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: proxy
+    ports:
+      - "80:80"             # Porta 80 do host → porta 80 do nginx
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro   # Monta config como somente leitura
+    networks:
+      - app_rede
+    depends_on:
+      - api                 # Só sobe depois que a API estiver de pé
+    restart: always
+
+  # ── API ── Aplicação Node.js buildada a partir do Dockerfile local
+  api:
+    build:
+      context: ./api        # Pasta onde está o Dockerfile
+      dockerfile: Dockerfile
+    container_name: minha_api
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres     # Nome do serviço = hostname dentro da rede
+      DB_PORT: 5432
+      DB_USER: admin
+      DB_PASS: senha_segura
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    networks:
+      - app_rede
+    depends_on:
+      - postgres
+      - redis
+    restart: on-failure
+    deploy:
+      replicas: 2           # 2 instâncias da API rodando (usado com Swarm)
+      resources:
+        limits:
+          cpus: "0.5"       # Máximo 50% de 1 CPU por réplica
+          memory: 256M      # Máximo 256MB de RAM por réplica
+        reservations:
+          cpus: "0.25"      # Garante pelo menos 25% de CPU
+          memory: 128M      # Garante pelo menos 128MB de RAM
+      restart_policy:
+        condition: on-failure
+        delay: 5s           # Aguarda 5s antes de tentar reiniciar
+        max_attempts: 3     # Tenta reiniciar no máximo 3 vezes
+
+  # ── POSTGRES ── Banco de dados relacional
+  postgres:
+    image: postgres:16-alpine
+    container_name: banco
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: senha_segura
+      POSTGRES_DB: meu_banco
+    volumes:
+      - dados_postgres:/var/lib/postgresql/data   # Persiste os dados do banco
+    networks:
+      - app_rede
+    restart: unless-stopped
+
+  # ── REDIS ── Cache em memória
+  redis:
+    image: redis:7-alpine
+    container_name: cache
+    volumes:
+      - dados_redis:/data
+    networks:
+      - app_rede
+    restart: unless-stopped
+
+# ── VOLUMES ── Declaração dos volumes nomeados usados acima
+volumes:
+  dados_postgres:   # Dados do PostgreSQL persistidos no host
+  dados_redis:      # Dados do Redis persistidos no host
+
+# ── NETWORKS ── Rede interna isolada para comunicação entre os serviços
+networks:
+  app_rede:
+    driver: bridge
+```
+
+---
+
+## Explicação dos campos mais importantes
+
+    version
+        Define a versão do formato do Compose. Use "3.9" (mais recente da série 3).
+        A série 3 é compatível com Docker Swarm (deploy em produção).
+
+    services
+        Cada entrada é um container. O nome que você dá (ex: "api", "postgres")
+        vira automaticamente o hostname desse container dentro da rede do Compose.
+        Ou seja: dentro da API, você acessa o banco pelo host "postgres", não por IP.
+
+    image vs build
+        image: usa uma imagem pronta do Docker Hub (ou registry privado)
+        build: builda a imagem a partir de um Dockerfile local antes de subir
+
+    restart (política de reinício)
+        no              Nunca reinicia (padrão)
+        always          Sempre reinicia, mesmo se parar manualmente
+        on-failure      Reinicia apenas se o container sair com erro (código != 0)
+        unless-stopped  Reinicia sempre, exceto se você parar manualmente
+
+    depends_on
+        Garante a ordem de inicialização. O serviço só sobe depois que os
+        serviços listados estiverem rodando.
+        Atenção: "rodando" não significa "pronto para aceitar conexões".
+        Para esperar o banco estar pronto de verdade, use healthcheck ou
+        uma ferramenta como wait-for-it.sh na sua aplicação.
+
+    environment
+        Variáveis de ambiente passadas para o container. Evite colocar senhas
+        diretamente aqui em produção — use um arquivo .env ou Docker Secrets.
+
+    volumes
+        Monta volumes ou diretórios do host dentro do container.
+        Formato: source:target ou source:target:modo
+        Modos: rw (leitura e escrita, padrão) | ro (somente leitura)
+
+    networks
+        Isola a comunicação. Serviços na mesma rede se enxergam pelo nome.
+        Serviços em redes diferentes não se comunicam (isolamento real).
+
+    deploy
+        Configurações usadas apenas com Docker Swarm (docker stack deploy).
+        Ignorado pelo docker compose up normal.
+        replicas: quantas instâncias do serviço rodar
+        resources.limits: teto máximo de CPU e memória
+        resources.reservations: mínimo garantido de CPU e memória
+
+---
+
+## Usando variáveis de ambiente com .env
+
+    Crie um arquivo .env na mesma pasta do docker-compose.yml:
+
+        DB_USER=admin
+        DB_PASS=senha_segura
+        APP_PORT=3000
+
+    No docker-compose.yml, referencie com ${VARIAVEL}:
+
+        environment:
+          DB_USER: ${DB_USER}
+          DB_PASS: ${DB_PASS}
+        ports:
+          - "${APP_PORT}:3000"
+
+    O Compose carrega o .env automaticamente. Nunca suba o .env para o Git.
+
+---
+
+## Comandos do Docker Compose
+
+    # Sobe todos os serviços em segundo plano
+    docker compose up -d
+
+    # Sobe e força o rebuild das imagens (quando você alterou o Dockerfile)
+    docker compose up -d --build
+
+    # Para todos os serviços (mantém containers e volumes)
+    docker compose stop
+
+    # Para e remove containers e redes (mantém volumes)
+    docker compose down
+
+    # Para, remove containers, redes E volumes (apaga dados!)
+    docker compose down -v
+
+    # Lista os containers do Compose e seus status
+    docker compose ps
+
+    # Acompanha os logs de todos os serviços em tempo real
+    docker compose logs -f
+
+    # Acompanha os logs de um serviço específico
+    docker compose logs -f api
+
+    # Executa um comando dentro de um serviço em execução
+    docker compose exec api bash
+
+    # Reinicia um serviço específico
+    docker compose restart api
+
+    # Escala um serviço para N instâncias (sem Swarm)
+    docker compose up -d --scale api=3
+
+    # Valida e exibe o docker-compose.yml processado (com variáveis substituídas)
+    docker compose config
+
+---
+
+## Comandos do Docker Stack (Swarm em produção)
+
+    Docker Stack usa o mesmo docker-compose.yml, mas roda em cima do Swarm,
+    distribuindo os containers entre os nós do cluster.
+
+    # Faz o deploy da stack no Swarm (cria ou atualiza)
+    docker stack deploy -c docker-compose.yml nome_da_stack
+
+    # Lista todas as stacks ativas
+    docker stack ls
+
+    # Lista os serviços de uma stack com status e réplicas
+    docker stack services nome_da_stack
+
+    # Lista os containers (tasks) de uma stack com detalhes
+    docker stack ps nome_da_stack
+
+    # Remove a stack e todos os seus serviços
+    docker stack rm nome_da_stack
+
+---
+
+## Estrutura de pastas recomendada para um projeto com Compose
+
+    meu_projeto/
+    ├── docker-compose.yml      # Definição de todos os serviços
+    ├── .env                    # Variáveis de ambiente (não suba para o Git!)
+    ├── .gitignore              # Inclua .env aqui
+    ├── nginx.conf              # Config do nginx montada como volume
+    └── api/
+        ├── Dockerfile          # Dockerfile da API
+        ├── package.json
+        └── src/
+            └── index.js

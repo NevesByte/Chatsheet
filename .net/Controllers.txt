@@ -1,0 +1,120 @@
+##O que é um controller
+É a classe que recebe as requisições HTTP, chama os serviços e retorna a resposta. É a porta de entrada da sua API
+[ApiController]
+[Route("api/[controller]")]
+public class ProdutosController : Controller
+{
+    private readonly IProdutoService _service;
+
+    public ProdutosController(IProdutoService service){
+        _service = service
+    }
+
+    //... ROTAS
+}
+
+##Rotas
+Define qual URL mapeia para qual método (endpoints)
+[Route("api/[Controller]")]
+public class ProdutosController : Controller
+{
+    [HttpGet]
+    public IActionResult GetAll(){//...}
+
+    [HttpGet("{id}/avaliacoes")]
+    public IActionResult GetAvaliacoes(int id) {//...}
+
+    [HttpGet("Busca")]
+    public IActionResult Buscar([FromQuery] string nome, [FromQuery] bool ativo) {//...}
+
+}
+
+##Model Binding
+É o processo de pegar os dados da requisição e mapear para os parâmetros do método. O ASP.NET Core faz isso automaticamente.
+
+// [FromRoute] => vem da URL: /api/produtos/5
+public IActionResult GetById([FromRoute] int id)
+
+// [FromQuery] => vem da query string: /api/produtos?pagina=2&tamanho=10
+public IActionResult GetAll([FromQuery] int pagina, [FromQuery] int tamanho)
+
+// [FromBody] => vem do body da requisição (JSON)
+public IActionResult Create([FromBody] CriarProduto dto)
+
+// [FromHeader] => vem de um header HTTP
+public IACtionResult Acao([FromHeader(Name= "X-Correlation-Id")] string correlationId)
+
+// [FromForm] => vem de um formulário HTML (multipart/form-data)
+public IActionResult Upload([FromForm] IFormFile arquivo)
+
+##Validação
+ - Data Annotation: Você decora as propriedades do DTO com atributos de validação
+ 
+ [Required(ErrorMessage = "Nome é obrigatório")]
+ [MaxLenght(100, ErrorMessage="Nome deve ter no máximo 100 caracteres")]
+ public string Nome { get; set; }
+
+ [Range(0.01, 99999.99, ErrorMessage = "Preço deve ser entre 0.01 e 99999.99")]
+ public decimal Preco { get; set; }
+
+ [Required]
+ [EmailAddress(ErrorMessage = "Email inválido")]
+ public string EmailFornecedor {get; set;}
+
+ [MinLength(3)]
+ [MaxLength(500)]
+ public string Descricao { get; set; }
+
+##Validação Manual (quando precisar de lógica customizada)
+public async Task<IActionResult> Create([FromBody] CriarProdutoDto dto)
+{
+    if(!Model.isValid){
+        return BadRequest(ModelState);
+    }
+
+    if(await _service.NomeJaExisteAsync(dto.Nome)){
+        return Conflict("Já existe um produto ...")
+    }
+
+    //...
+}
+
+##IActionResult vs ActionResult<T>
+//IActionResult => Flexível, pode retornar qualquer tipo
+public async Task<IActionResult> GetById(int id){
+    var produto = await _service.GetByIdAsync(id);
+    return produto is null ? NotFound() : Ok(produto);
+}
+
+//IActionResult<T> => Tipado, mais específico no retorno
+public async Task<ActionResult<ProdutoDto>> GetByIdAsync(id)
+{
+    var produto = await _service.GetByIdAsync(id);
+    return produto is null ? NotFound() : Ok(produto);
+}
+
+##Padronizando respostas com um envelope
+public class ApiResponse<T>{
+    publoc bool Sucesso { get;set; }
+    public T? Dados { get; set; }
+    public string? Erro { get;set; }
+
+    public static ApiResponse<T> Ok(T dados){
+        new() {Sucesso = true, Dados = dados}
+    }
+
+    public static ApiResponse<T> Fail(string erro){
+        new() {Sucesso = false, Erro = erro}
+    }
+}
+--(Usando isso no controller) 
+[HttpGet("{Id}")]
+public async Task<IActionResult> GetById(int id)
+{
+    var produto = await _service.GetByIdAsync(id);
+    
+    if(produto is null)
+        return NotFound(ApiResponse<ProdutoDto>.Fail("Produto não encontrado"))
+    
+    return Ok(ApiResponse<ProdutoDto>.Ok(produto));
+}

@@ -1,0 +1,102 @@
+##O que é HTTP
+É o protocolo de comunicação da web. Toda vez que um cliente (blowser, app, postman) fala com um servidor, usa HTTP.
+
+Uma requisição tem:
+ - Método => GET, POST, PUT, etc
+ - URL => /api/produtos/32412342
+ - Headers => informações extras (token, tipo do conteúdo, etc)
+ - Body => dados enviados (só um POST, PUT, PATCH)
+
+Uma resposta HTTP tem:
+ - Status Code => 200, 404, 500, etc
+ - Headers => informações extras
+ - Body => dados retornados (geralmente JSON)
+
+##O que é REST
+É um estilo de arquitetura para construir APIs usando HTTP. Não é um protocolo, é um conjunto de convenções.
+ - A URL identifica o recurso => /api/produtos
+ - O método HTTP define a ação => GET, POST, PUT, DELETE
+ - A comunicação é stateless => cada requisição é independente, o servidor não guarda estado do cliente
+ - A resposta é geralmente JSON
+
+##Os métodos HTTP
+GET (Buscar)--------------------------------------------------------------------
+[HttpGet]
+public async Task<IActionResult> GetAll(){
+    return OK(await _service.GetAllAsync());
+}
+
+[HttpGet("{id}")]
+public async Task<IActionResult> GetById(int id)
+{
+    var produto = await _service.GetByIdAsync(id);
+    return produto is null ? NotFound() : Ok (produto);
+}
+
+POST (Cria um novo recurso)-----------------------------------------------------
+[HttpPost]
+public async Task<IActionResult> Create([FromBody] ProdutoDto dto)
+{
+    var produto = await _service.CreateAsync(dto);
+    
+    //201 Created + Localtion header apontando para o novo recurso
+    return CreatedAtAction(nameof(GetById), new { id = produto.Id }, produto)
+}
+
+PUT (Substitui o recurso inteiro)-----------------------------------------------
+[HttpPut("{id}")]
+public async Task<IActionResult> Update(int id, [FromBody] ProdutoDto dto)
+{
+    var sucesso = await _service.UpdateAsync(id, dto);
+    return sucesso ? NoContent() : Ok(sucesso);
+}
+
+PATCH (Atualiza somente os campos enviados)-------------------------------------
+[HttpPatch("{id}")]
+public async Task<IActionResult> Patch(int id, [FromBody] JsonPatchDocument<Produto> patch){
+    var produto = await _service.GetByIdAsync(id);
+    if(produto is null) return NotFound();
+
+    patch.ApplyTo(produto);
+    await _service.SaveAsync();
+    return NoContent();
+}
+
+DELETE (Atualiza somente os campos enviados)------------------------------------
+[HttpDelete("{id}")]
+public async Task<IActionResult> Delete(int id){
+    var sucesso = await _service.DeleteAsync(id);
+    return sucesso ? Ok(sucesso) : NotFound(); 
+}
+
+##Status Codes
+2xx → Sucesso
+3xx → Redirecionamento
+4xx → Erro do cliente (você mandou algo errado)
+5xx → Erro do servidor (o servidor quebrou)
+
+Código	Nome	                Quando usar
+200	    OK	                    GET com sucesso
+201	    Created	                POST com sucesso
+204	    No Content	            PUT, PATCH, DELETE com sucesso (sem body)
+400	    Bad Request	            Dados inválidos enviados pelo cliente
+401	    Unauthorized            Não autenticado (sem token)
+403	    Forbidden	            Autenticado mas sem permissão
+404	    Not Found	            Recurso não existe
+409	    Conflict	            Conflito (ex: email já cadastrado)
+422	    Unprocessable Entity	Dados válidos mas regra de negócio falhou
+500	    Internal Server Error	Erro inesperado no servidor
+
+return Ok(data);           // 200
+return Created(...);       // 201
+return NoContent();        // 204
+return BadRequest("msg");  // 400
+return Unauthorized();     // 401
+return Forbid();           // 403
+return NotFound();         // 404
+return Conflict();         // 409
+return StatusCode(500);    // qualquer código manual
+
+##Serialização
+Serialização = converter objeto C# → JSON (para enviar na resposta)
+Deserialização = converter JSON → objeto C# (para ler do body)

@@ -1,0 +1,71 @@
+##O que é Swagger
+É uma ferramente que gera documentação interativa da sua API automaticamente, lendo os controllers, rotas, modelos e anotações do código. Você também consegue testar os endpoints direto pelo browser, sem precisar do Postman.
+Acesso: https://localhost:{porta}/swagger
+
+##Configuração básica
+Instalando dotnet add package Swashbuckle.AspNetCore
+
+No Program.cs:
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// no pipeline
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();    // gera o JSON em /swagger/v1/swagger.json
+    app.UseSwaggerUI();  // serve a interface visual em /swagger
+}
+
+##Documentação Automática
+O Swagger lê o seu código e gera a documentação sozinho - rotas, métodos, HTTP, parâmetros, modelos de request e response.
+
+
+##Swagger com autenticação JWT
+builder.Services.AddSwaggerGen(options =>
+{
+    // define o esquema de segurança
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Insira o token JWT. Exemplo: Bearer {seu_token}"
+    });
+
+    // aplica o esquema em todos os endpoints
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
+
+##Informações gerais da API
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Minha API",
+        Version = "v1",
+        Description = "API de gerenciamento de produtos",
+        Contact = new OpenApiContact
+        {
+            Name = "Victor",
+            Email = "victor@email.com"
+        }
+    });
+});
+
+
+

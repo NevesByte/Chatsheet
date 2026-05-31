@@ -1,0 +1,59 @@
+Validações
+## Por que validar ?
+Nunca confie nos dados que chegam na API. Validação garante que os dados estão corretos antes de chegar na lógica de negócio ou no banco.
+ - Data annotation => Simples, direto no DTO com atributos
+ - FluentValidation => Regras complexas, separadas no DTO, mais testável
+
+## Data Annotations
+Você decora as propriedades com atributos. Com [ApiController], se falhar retorna 400 automaticamente.
+
+public class CriarProdutoDto
+{
+    [Required(ErrorMessage = "Nome é obrigatório")]
+    [MinLength(3, ErrorMessage = "Nome deve ter no mínimo 3 caracteres")]
+    [MaxLength(100, ErrorMessage = "Nome deve ter no máximo 100 caracteres")]
+    public string Nome { get; set; }
+
+    [Range(0.01, 99999.99, ErrorMessage = "Preço deve ser entre 0.01 e 99999.99")]
+    public decimal Preco { get; set; }
+
+    [Required]
+    [EmailAddress(ErrorMessage = "Email inválido")]
+    public string Email { get; set; }
+
+    [Phone(ErrorMessage = "Telefone inválido")]
+    public string Telefone { get; set; }
+
+    [Url(ErrorMessage = "URL inválida")]
+    public string Site { get; set; }
+
+    [Compare("Senha", ErrorMessage = "Senhas não conferem")]
+    public string ConfirmacaoSenha { get; set; }
+}
+
+##FluentValidation
+Separa as regras de validação DTO em uma classe própria. Mais poderoso para regras complexas
+
+Instalando... | dotnet add package FluentValidation.AspNetCore
+public class CriarProdutoDtoValidator : AbstractValidator<CriarProdutoDto>
+{
+    public CriarProdutoDtoValidator(<Injetar o repositório automaticamente aqui !>)
+    {
+        RuleFor(x = x.Nome)
+            .NotEmpty().WithMessage("Nome é obrigatório")
+            .MinimumLength(3).WithMessage("Nome deve ter no mínimo 3 caracteres")
+            .MaximumLength(100).WithMessage("Nome deve ter no máximo 100 caracteres");
+        
+        RuleFor(x => x.Preco)
+            .GreaterThan(0).WithMessage("Preço deve ser maior que zero")
+            .LessThanOrEqualTo(99999.99m).WithMessage("Preço muito alto");
+        
+        //... Pesquisar mais sobre para validações mais complexas
+    }
+}
+
+Registrar no Program.cs
+// registra todos os validators do projeto automaticamente
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.       
+    AddValidatorsFromAssemblyContaining<CriarProdutoDtoValidator>();

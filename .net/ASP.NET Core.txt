@@ -1,0 +1,91 @@
+## O que é ASP.NET Core
+É o framework web da Microsoft para construir APIs, aplicações web e microsserviços com C#. É cross-platform, open-source e de alta performance.
+
+## Estrutura do Projeto
+MeuProjeto/
+├── Controllers/          → endpoints da API
+├── Models/               → classes de domínio/entidades
+├── Services/             → lógica de negócio
+├── Repositories/         → acesso ao banco
+├── DTOs/                 → objetos de transferência de dados
+├── Middlewares/          → middlewares customizados
+├── appsettings.json      → configurações
+├── appsettings.Development.json
+└── Program.cs            → ponto de entrada da aplicação
+
+## Program.cs
+É o ponto de entrada da aplicação. Tem duas responsabilidades principais:
+ - registrar serviços (DI container)
+ - configurar o pipeline HTTP (middlewares)
+
+## Middleware
+É uma peça de código que processa a requisição HTTP antes de chegar no controller, e a resposta antes de voltar ao cliente. Eles formam um pipeline encadeado.
+
+[Requisição] => [Middleware 1] => [Middleware 2] => [Middleware 3] =>[Middleware 4] => [Controller]
+
+---(Middlewares mais usados)----------------------------------------
+app.UseHttpsRedirection(); // Redireciona HTTP => HTTPS
+app.UseStaticFiles(); // Serve arquivos estáticos
+app.UseRouting(); // Habilita roteamento
+app.UseAuthorization(); // Verifica quem é o usuário 
+app.UseAuthentucation(); // Verifica o que o usuário pode fazer
+app.UseExceptionHandler(); // Captura exceções globais
+--------------------------------------------------------------------
+***** A ORDEM IMPORTA SEMPRE AUTENTICAÇÃO ANTES DE AUTORIZAÇÃO *****
+
+## Dependency Injection
+O ASP.NET Core tem um container de DI nativo. Você registra as dependências e o framework as injeta automaticamente onde precisar
+
+// Transient → nova instância a cada injeção
+builder.Services.AddTransient<IEmailService, EmailService>();
+
+// Scoped → uma instância por requisição HTTP (mais comum)
+builder.Services.AddScoped<IProdutoService, ProdutoService>();
+
+// Singleton → uma instância para toda a aplicação
+builder.Services.AddSingleton<ICacheService, CacheService>();
+
+## Configuration
+{
+    "ConnectionStrings": {
+        "Default": "Server=.;Database=MeuDb;Trusted_Connection=True;"
+    },
+    "Jwt": {
+        "Key": "minha-chave-secreta"
+        "ExpireInHours": 8
+    },
+    "Logging": {
+        "LogLevel": {
+            "Default": "Information"
+        }
+    }
+}
+
+## Logging
+O ASP.NET Core tem um sistema de logging nativo integrado com o pipeline de DI
+Trace   =>	Detalhes muito granulares (diagnóstico)
+Debug   =>	Informações de desenvolvimento
+Information  =>  Fluxo normal da aplicação
+Warning    =>   Algo inesperado, mas não crítico
+Error   =>    Falha em uma operação específica
+Critical   => 	Falha grave, aplicação pode cair 
+--------------------------------------------------------------------
+public class ProdutoService
+{
+    private readonly ILogger<ProdutoService> _logger;
+
+    public ProdutoService(ILogger<ProdutoService> logger) => _logger = logger;
+
+    public async Task<Produto?> GetByIdAsync(int id)
+    {
+        _logger.LogInformation("Buscando produto {Id}", id);
+
+        var produto = await _repository.GetByIdAsync(id);
+
+        if (produto is null)
+            _logger.LogWarning("Produto {Id} não encontrado", id);
+
+        return produto;
+    }
+}
+--------------------------------------------------------------------
