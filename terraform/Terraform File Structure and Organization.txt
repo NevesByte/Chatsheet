@@ -1,0 +1,34 @@
+Terraform File Structure and Organization
+
+Organizing Code
+ - Infrastructure Requirements:
+     - S3 Buckets
+     - Virtual Machine
+     - Subnet
+     - Firewall COnfiguration
+     - DNS Record
+"Spli your direcotry into files like: S3-BUCKETS.TF, VIRTUAL-MACHINE.TF"
+
+Terraform Configuration File
+ - main.tf // Commonly used for primary
+infrastructure components
+ - variables.tf // Variables definitions used throughout your infrastructure
+ - outputs.tf // Output blocks to output values to the terminal or to use for inputs to other modules
+ - providers.tf // Provider configurations and requiremnts
+ - terraform.tfvars // Define the values for your vairables - usually ignored by .gitignore
+
+Additional Files
+ - terraform.tfstate # The file that Terraform uses to store state
+ - terraform.tfstate.backup # Backup of the previous state file before Terraform writes anything new to the state file
+ - terraform.lock.hcl # Used to track and select provider versions
+ - .gitignore # Instructs Git to ignore files included in this file
+
+Working Direcotry
+     // push
+   O--> Git Repo
+   | // pull
+ [Terraform]
+   ||=> prod
+   ||=> test
+   ||=> dev
+   ||=> project X

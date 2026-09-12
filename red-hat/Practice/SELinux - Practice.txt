@@ -1,0 +1,32 @@
+SELinux
+<USER>;<ROLE>;<TYPE>;<LEVEL>
+>> ls -Z
+>> ps axZ
+>> id -Z
+>> sudo semanage -l
+>> sudo semanage login -l
+>> getenforce
+>> setenforce <policy>
+>> chcon --<opt-config> <new-config> <file>
+
+Kernel
+>> sysctl -a | grep '<opt>'
+>> sudo vi /etc/sysctl.d/<complementar-config>.conf
+	vm.swappiness = 0
+sudo sysctl -p /etc/sysctl.d/<complementar-config>.conf
+sudo sysctl -w <parameter>=<value>
+
+Httpd
+
+sudo vi /etc/httpd/conf/httpd.conf
+DocumentRoot = /kodekloud
+<DirectoryRoot = "/kodekloud">
+mkdir /kodekloud
+	||= kodekloud.html
+systemctl restart httpd.service
+curl localhost:80/kodekloud
+
+ls -laZ /kodekloud/
+semanage fcontext -a -t httpd_sys_content_t "/kodekloud/(/.*)?"
+restorecon -R /kodekloud/
+curl localhost:80/kodekloud

@@ -1,0 +1,88 @@
+Administração
+
+Licenciamento, Usuários, Autorizações
+"O Usuário não compra um software do SAP B1, mas sim uma licença"
+Licenças
+ => Mobile User
+	=> Sales
+	=> Service
+ => Indirect Access
+	=> Software de integração entre sistemas diferentes
+ => Starter Package (EMPRESAS BEM PEQUENAS)
+ => Professional (ACESSA TUDO NO SAP)
+ => Limitadas (USUÁRIO NÃO PODE FAZER TUDO) (70% da Professional)
+	=> CRM - Vendas
+	=> Logistica - Processos de compra, produção
+	=> Finança - Contas a pagar e contar a receber
+ => Comprar - Licença
+	=> Compra as licenças - Anualmente ele paga manutenção
+	=> Anualmente ele paga manutenção uma vez no ano - 22% do total das compras
+ => Locar - SaaS - Licenças (Alugar)
+	=> Professional - 700 R$ por mês
+	=> Limited - 450 R$ por mês
+
+Tipos de usuários
+ => Super usuário: Sem restrições
+ => Usuário finais/limitado (Não super usuário): Pode ser restringido
+
+Cadastro de usuários
+[Binóculos] => Modifica a janela no contexto atual para uma busca
+[Papelzinho] => Adicionar um registro
+<= volta registro
+=> próximo registro
+<<= primeiro registro
+=>> último registro
+ => Administração/Definição/Geral/Usuários
+[código do usuário] | [nome usuário] | [email colaborador] | [senha]
+
+Cadastro de grupos
+ => Administração/Definição/Geral/Grupos
+[Nome] | [Descrição] | [Tipo de grupo] | Ativo desde 01/01/2021 até --/--/----
+
+Autorizações de usuários
+Configuração do SAP que define o que um usuário pode ou não fazer
+=> Administração/Inicialização do sistema/Autorizações/Autorizações Gerais
+	=> { Autorização total | Somente leitura | Sem autorização }
+	=> Configurar desconto para grupos/usuários
+[Usuários]: Colaboradores da empresa
+[Grupos]: Criação de grupos e associar as regras e usuários ao grupos (Vinculo de usuários e grupos, os quais tem suas autorizações)
+
+[COPIAR AUTORIZAÇÕES] ==> Botão de copiar permissões de um Usuário/Grupo para outro Usuário/Grupo
+
+Administração das licenças
+"Criar um usuário com permissões sem licenças" == "NADA"
+ => Administração/Licença/Administração de licenças
+
+Banco de Dados (Nome) + Empresa (Nome) + Multi-Filiais
+[Banco de dados SQL]--|				      |=> SAP Business One Client
+		      |==>[SAP Business One Server]==>|=> SAP Business One Client
+[Banco de dados HANA]-|				      |=> SAP Business One Client
+
+[Banco de dados SQL e HANA]
+  |----[Banco de teste] //BANCO DE TESTE - DESENVOLVIMENTO
+  |----[Banco Homologação] //BANCO DE HOMOLOGAÇÃO - APROVAÇÃO
+  |----[Banco Treinamento]  //BANCO DE TREINAMENTO (CLEAN)
+  |----[Banco de Produção] //APROVAÇÃO: OK
+
+Recomendações
+ - Fazer Backup
+ - Cuidado ao lançar parametrizações na base de produção (TESTE ANTES !)
+ - Não realizar cadastros com seu login na produção
+
+Multi-Filiais
+[Cliente: OEC]
+ [SAP Business One] (Modificar Empresa/Banco de dados de acesso)
+      ||
+  --(Multi Filiais)--
+      |--[CNPJ São Paulo]
+      |--[CNPJ Recife]
+      |--[CNPJ Itapetininga]
+
+Cadastro de Empresas
+ => Administração/Inicialização do Sistema/Detalhes da empresa
+ [Ativar o recurso de múltiplas filiais] (IRREVERSÍVEL ? => !BACKUP!)
+	 => Administração/Inicialização do Sistema/Finanças/Filiais
+	 => Caso a alteração não seja feita
+		[Janela] => [Log de mensagens do sistema]
+
+

@@ -1,0 +1,133 @@
+Manage Basic Networking
+
+Configure networking and hostname resolution statically
+-----------------------------
+A configuração estatíca de rede define manualmente interfaces, endereços IP, rotas, DNS e nomes de hosts, permitindo que o sistema saiba como se comunicar com outras máquinas sem depender de configuração automática
+
+Visualizando a Rede # Nesta parte, você consulta as interfaces, endereços IP e rotas atualmente configurados no sistema
+>> ip link show # Lista todas as interfaces de rede disponíveis e seus estados
+>> ip address show # Exibe os endereços IP configurados nas interfaces
+>> ip route show # Exibe as rotas utilizadas pelo sistema para encaminhar o trafégo
+
+Configuração DNS # Nesta parte, você verifica quais servidores DNS o sistema utiliza para transformar nomes como google.com em endereços IP
+cat /etc/resolv.conf
+>> cat /etc/resolv.conf # Exibe a configuração atial dos servidores DNS utilizados pelo sistema
+
+Arquivos de Configuração de Rede # Nesta parte, você verifica os arquivos onde configurações de rede podem estar armazenadas, dependendo da versão e configuração do RHEL/CentOS
+>> ls /etc/sysconfig/network-scripts/ # Lista os arquivos de configuração das interfaces de rede
+
+Configurando com NetworkManager # Nesta parte, você utiliza ferramentas do NetworkManager para configurar e aplicar alterações na rede
+>> sudo nmtui # Abre uma interface de texto para configurar conexões de rede
+>> sudo nmcli connection up "eth0 - Connection"
+>> sudo nmcli device reapply <interface> # Faz as interfaces reaplicarem as configurações atuais do NetworkManager
+
+Testando Conectividade # Nesta parte, você verifica se o sistema consegue alcançar outros hosts e resolver nomes DNS
+>> ping google.com
+
+Resolução Estática de Nomes # Nesta parte, você associa manualmente um endereço IP a um nome de máquina através do /etc/hosts
+>> sudo vi /etc/hosts
+192.168.1.82 dbserver # Edita o arquivo que contém associações estáticas entre IPs e nomes de hosts
+// 192.168.1.82  →  dbserver
+>> ping dbserver # Testa a resolução estática de dbserver através do /etc/hosts
+
+Configure Network Services to Start Automatically at Boot
+-----------------------------
+O NetworkManager gerencia as conexões de rede e pode ser configurado para iniciar automaticamente no boot e conectar interfaces de forma automática
+
+Verificar e Instalar o NetworkManager # Nesta parte, você verifica se o NetworkManager está instalado e funcionando e, caso necessário, instala o pacote
+>> systemctl status NetworkManager.service # Mostra o estado atual do serviço NetowrkManager
+>> sudo dnf install NetworkManager # Instala o pacote NetworkManager
+
+Iniciar e Habilitar o serviço
+>> sudo systemctl start NetworkManager.service # Inicia o serviço NetworkManager imediatamente.
+>> sudo systemctl enable NetworkManager.service # Configura o NetworkManager para iniciar automaticamente durante o boot.
+
+Gerenciar Conexões # Nesta parte, você consulta e modifica as conexões de rede gerenciadas pelo NetworkManager
+>> sudo nmcli connection show # Lista as conexões de rede configuradas no NetworkManager.
+
+Conectar Automaticamente # Nesta parte, você configura uma conexão para ser ativada automaticamente quando estiver disponível
+>> sudo nmcli connection modify "Wired connection 1" connection.autoconnect yes # Configura a conexão para conectar automaticamente quando o sistema iniciar.
+
+Start, stop and check the status of network services
+-----------------------------
+O comando ss permite visualizar conexões de rede, portas abertas e os processos responsáveis por elas
+
+Verificando serviços de rede # Nesta parte, você identifica quais portas estão abertas e quais processos estão aguardando conexões
+>> sudo ss -ltunp # Lista sockets TCP e UDP, mostrando endereços numéricos, processos e apenas os que estão em escuta.
+-l = listening # Mostra somente sockets que estão aguardando conexões
+-t = TCP connections # Mostra sockets TCP
+-u = UDP connections # Mostra sockets UDP
+-n = numeric values # Exibe endereços e portas em formato numérico, sem tentar resolver nomes
+-p = processes # Mostra o processo associado ao socket
+
+Implement Packet Filtering
+-----------------------------
+
+
+
+Zona padrão # Define e consulta qual zona do Firewall será usada por padrão para interfaces/conexões que não tenham uma zona definida
+>> firewall-cmd --get-default-zone # Mostra a zona padrão atual
+>> firewall-cmd --set-default-zone=public # Define a zona public como zona padrão
+>> firewall-cmd --get-zones # Resgata todas as zonas disponíveis
+
+Consutlar e visualizar serviços # Permite verificar as regras e serviços atualmente permitidos em uma zona 
+>> sudo firewall-cmd --list-all # Mostra todas as configurações da zona padrão
+>> sudo firewall-cmd --info-service=cockpit # Mostra quais portas e protocolos pertencem ao serviço cockpit
+
+Adicionar e remover serviços # Permite liberar ou bloquear serviços conhecidos pelo Firewall
+>> sudo firewall-cmd --add-servisse=http # Libera o serviço HTTP na zona padrão
+>> sudo firewall-cmd --list-all # Confirma que o HTTP foi adicionado
+>> sudo firewall-cmd --remove-service=http # Remove o HTTP da zona padrão
+
+Liberar uma rede/IP # Permite autorizar uma origem espcífica dentro de uma zona do firewall
+>> sudo firewall-cmd --add-source=10.11.12.0/24 --zone=trusted # Permite trafégo proveniente da rede 10.11.12.0/24 na zona trusted 
+>> sudo firewall-cmd --get-active-zones # Mostra as zonas ativas e suas interfaces/origens 
+>> sudo firewall-cmd --remove-source=10.11.12.0/24 --zone=trusted # Remove essa rede da zona trusted
+
+Liberar uma porta # Permite liberar diretamente uma porta espcífica usando seu número e protocolo
+>> sudo firewall-cmd --add-port=12345/tcp # Libera a porta TCP temporariamente
+>> sudo firewall-cmd --list-all # Confirma que a porta foi adicionada
+
+Tornar as regras permanentes # Regras adicionadas normalmente são runtime, então precisam ser salvas como permanentes para continuarem após reinicialização
+>> sudo firewall-cmd --runtime-to-permanent # Copa as regras atuais do runtime para a configuração permanente
+>> sudo firewall-cmd --add-port=12345/tcp --permanent
+
+Statically route IP traffic
+-----------------------------
+Rotas temporárias com ip route # Cria ou remove rotas diretamente na tabela de roteamento do kernel, mas essas alterações são temporárias e podem desaparecer após reiniciar
+>> sudo ip route add 192.168.0.0/24 via 10.0.0.100 # Adiciona uma rota para a rede 192.168.0.0/24 usando 10.0.0.100 como getewat
+
+Rota padrão # A rota default é usada quando não existe uma rota mais específica para o destino
+>> sudo ip route add default/<destination> via 10.0.0.100 # Define 10.0.0.100 como geteway padrão
+>> sudo ip route del default/<destination> via 10.0.0.100 # Remove essa rota padrão
+
+Rotas permanentes com NetworkManager # O nmcli permite adicionar rotas ao perfil de conexão para que elas sejam mantidas pelo NetworkManager
+>> sudo nmcli connection show # Lista os perfis de conexão disponíveis
+>> sudo nmcli connection modify "<connection>" +ipv4.routes "192.168.0.0/24 10.0.0.100" # Adiciona permanentemente uma rota para 192.168.0.0/24 ao perfil
+
+Aplicar a configuração 
+>> sudo nmcli device reapply <interface> # Replica no dispositivo as configurações modificadas do perfil
+>> ip route show # Mostra as rotas atualmente configuradas
+
+Remover a rota do perfil
+>> sudo nmcli connection modify "<connection> -ipv4.routes "192.168.0.0/24 10.0.0.100" # Remove essa rota do perfil do NetworkManager
+>> sudo nmcli device reapply <interface> # Reaplica a remoção da rota
+
+Configure Time Service Clients
+-----------------------------
+Verificar o serviço de tempo # Verifica o estado do serviço chronyd, responsável pela sincronização do relógio do sistema via NTP
+>> sudo systemctl status chronyd.service # Mostra o estado atual do serviço chronyd
+
+Consultar e configurar o fuso horário # timedatectl permite consultar e alterar configurações de data, hora, fuso horário e sincronização
+>> sudo timedatectl # Mostra as configurações atuais de data, hora, fuso e sincronização
+>> sudo timedatectl set-timezone América/New_York # Lista todos os fusos horários disponíveis 
+>> timedatectl list-timezones # Lista os timezones
+
+Instalar e Iniciar o Chrony
+>> sudo dnf install chrony # Instala o pacote Chrony
+>> sudo systemctl start chronyd.service # Inicia o serviço Chrony imediatamente
+>> sudo systemctl enable chronyd.service # Configura o Chrony para iniciar automaticamente no boot
+
+Verificar sincronização
+>> timedatectl # Mostra se a sincronização automática de horário está ativa
+>> sudo systemctl set-ntp true # Ativa a sincronização automática de horário via NTP

@@ -1,0 +1,221 @@
+Contabilidade (Contabilidade para não Contadores)
+"Captar, resumir e interpretar os fenômenos que afetam o patrimônio da empresa"
+"Contabilidade é conceitual"
+"Objetivo Principal: Permitir aos gestores a tomada de decisões"
+	Balanço Patrimonial (BP)
+	Demonstração do Resultado do Exercício (DRE)
+	Demonstração de Lucros ou Prejuízos Acumulados
+	Demonstração das Origens e Aplicações de Recursos
+	Demonstração do Fluxo de Caixa 
+
+Informações de natureza Econômica e Financeira
+ - Econômica: Representa pelo conjunto de bens: Máquinas, veículos, móveis, imóveis
+ - Financeira: Representada pela disponibilidade como: 	Valores de caixa, valores depositados em contas bancárias, aplicações financeiras, valores a receber
+
+		[Financeiro]
+		      |
+[Dep. Pessoal]	      |	       [Comercial]
+	   |__	      |		    |
+	     _|-[Contabilidade]_____/
+	    /			   |
+	   |			   |
+	[Compras]	     [Estoque]
+
+Usuários das informações contábeis
+ - Usuários Internos e Externos
+ - Internos: Gerentes, Diretores, Sócios
+	Exemplo: Planejamento/Orçamento anual da empresa (Receitas, Despesas)
+ - Externos:
+	- Fornecedores: Prazo/Crédito (Qual é o risco?)
+	- Banco: O Banco vai aprovar um empréstimo ?
+	- Governo: Cobranças dos Impostos, Taxas, Contribuições
+	- Acionistas: Fazem investimentos na empresa. Querem saber se tem lucro ou prejuízo
+
+Tipos de contas
+ - Contas Patrimoniais: Demonstram a situação do Patrimônio
+
+	   ||=> Bens e Direitos
+	[Ativo { ] Passivo }
+		      ||=> Obrigações
+
+	"Abrange tudo aquilo que a pessoa tem (bens e direitos) e tudo 	aquilo que a pessoa deve (obrigações)"
+		- Os bens e direitos constituem a parte positiva do Patrimônio, chamada Ativo
+		- As obrigações representam a parte negativa do Patrimônio, chamado Passivo
+
+ - Contas de Resultado: Demonstram se a empresa teve Lucro, Prejuízo ou nulo [ Despesas X Custos X Receitas ]
+	- Custo: Gastos relativo a aquisição ou produção de mercadorias
+	- Despesas: Despesa são todos gastos relativos a administração da empresa. (Não está ligado ao produto final da sua empresa)
+	- Receitas: Origens de recursos geradas pela atividade operacional da empresa. Simboliza variações positivas no Patrimônio Líquido
+	- Resultado = Receitas - (Despesas - Custo)
+
+
+ - Patrimônio Líquido (Capital Social, Lucros/Prejuízos)
+"Patrimônio Líquido é uma obrigação da empresa para com seus donos/acionistas"
+	- É o total de recursos dos Donos, Sócios, Acionistas, etc...
+		- Capital Social: Total de recursos aplicados pelos sócios da empresa
+		- Lucros/Prejuízos da empresa
+
+Equação
+ - Ativo = Passivo
+ - Bens e direitos = Obrigações + Patrimônio Liquído
+
+Escrituração Contábil
+É o lançamento dos registros contábeis. É o registro individualizado dos fatos contábeis.
+Utiliza-se método das "Patidas Dobradas", utilizando os termos Débito e Crédito
+Para todo Débito tem que ter um Crédito "As somas dos débitos devem ser iguais a soma dos créditos"
+ - O débito deve ficar do lado esquerdo (acima), depois o lançamento a crédito. É um principio contábil. Uma convenção.
+
+|---------------|
+| :)		|
+| Débito = 300  |
+| Crédito = 300 |
+|---------------|
+| :(		|
+| Crédito = 300 |
+| Débito = 300  |
+|---------------|
+
+Lnaçamento Simples
+Débito = 100
+Crédito = 100
+Lançamentos Complexos
+Débito = 200
+Crédito = 120
+Crédito = 80
+
+Contas Contábeis
+Representa os registros de Débito e Crédito
+São identificadas por nome (título) e qualificam os elementos patrimoniais: Bens, Direitos, Obrigações, Patrimônio Líquido e as Contas de Resultados (Despesas, Custos e Receitas)
+
+Regras para Débito e Crédito
+Origem do recurso => Lançamento a Crédito
+Aplicação do recurso => Lançamento a Débito
+
+Linha do Tempo
+D = Débito
+C = Crédito
+
+Débito daqui [D = Estoque] e Credito lá [C = Cheque]
+----------------------------------
+|         || Débito | Crédito    |
+|---------||--------|------------|
+| Ativo   || Aument | Diminuindo |
+| Passivo || Dimin. | Aument     |
+----------------------------------
+
+Contas
+  |--- Contas Patrimoniais
+	       |--- Ativo
+		      |--- Bens
+		 	     |--- 1.1.1 Caixa
+			     |--- 1.1.2 Banco
+			     |--- Estoque
+			     |--- Máquinas
+		      |--- Passivo
+			     |--- Obrigações
+				      |--- Fornecedores / Contas a pagar
+				      |--- Financiamentos
+				      |--- Impostos
+			     |--- Patrimônio Líquido
+				      |--- Capital Social
+				      |--- Lucros/Prejuízo
+  |--- Contas de Resultado
+		|--- Receita
+		|--- Despesas
+		|--- Custos
+
+
+Períodos Contábeis: 
+ - Notas Fiscais:
+  - Data de lançamento: <DIA DO LANÇAMENTO> (Período que cai no fiscal)
+  - Data de vencimento: <PAGAR ATÉ QUANDO ?>
+  - Data do documento: <DATA DO DOCUMENTO>
+
+Administração/Inicialização do sistema/Perídos contábeis
+Procurar [ ------------- ]
+	[PERIODO 1]
+	[PERIODO 2]
+	[PERIODO 3]
+	   |====[Configuração dos Períodos]
+			|== [Status do período]
+				|= Desbloqueado
+				|= Desbloqueado fora de vendas
+				|= Período de encerramento
+				|= Bloqueado
+		[Datas finais de lançamento/vencimento/documento]
+[Novo Período]
+
+
+"Perído contabeis com notas relacionadas não podem ser adicionadas e não é permitido cadastrar períodos cotabéis anteriores ao primeiro registro"
+
+Preço Médio Móvel
+ - O custo é calculado na entrada do produto/mercadoria no estoque
+ - Total Acumulado / Qntde Acumulada
+
+Custo do Produto - Padrão
+ - O custo é fixo
+ - Pode ser utilizado para um item de consumo na produção, por exemplo, hora homem
+
+Ver o valor (Preço Médio Móvel / Padrão ) no SAP em => Cadastro do Item
+
+Custo do Produto - FIFO
+ - O Custo é calculado na entrada do produto/mercadoria no estoque
+ - Custo definido por camadas A, B, C
+
+Consulta o valor de FIFO no SAP => Relatório de Estoque e selecionar o produto
+
+Plano de Contas
+
+Selecionar Empresa > Novo
+	> Criar nova empresa
+		> [Combobox ==> Plano de Contas]
+			||=> BR_CoA //Padrão SAP
+			||=> Definido pelo usuário //Você cria o plano de contas
+
+Finanças/Plano de contas
+Contas
+ - Ativo 1 ${num}
+ - Passivo 2
+ - Receita 3
+ - Despesa 4
+ - Custo 5
+ - ...
+
+[Circulante]
+   [... Níveis]
+   //As contas em cada nível, pode conter uma regra em que {num}... classifica se é Ativo, Passivo e outros...
+[Não Circulante]
+   [... Nívies] 
+
+"As contas contábeis são divididas em 2: títulos e ativas"
+	Título (Não aparecem em crédito e débito) => Azul ()
+	Ativa => Verdes (Parâmetrizadas em alguma local na contabilidade)
+	Código Externo [Código da conta externa do contador]
+	Tipo de conta [Receita, Despesas, Outros]
+
+Finanças/Editar Plano de Contas
+ - [Adicioanr conta Analítica] //Conta filha
+ - [Inserir conta no mesmo nível] //Conta no mesmo nível
+
+Lançamentos na contabilidade
+
+  [Lançamento Contábeis Manuais]========||
+					||===> [Lançamento Contábil Manual]
+  [Lançamento contábeis Automáticos]====||
+  
+  - Lançamento contábil manual:	
+  - Lançamento contábil automático: 
+	 ||=> Cotação de vendas 
+	 ||=> Pedido de venda
+	 ||=> Entrega ===> [Lançamento Contábil Manual]
+	 ||=> Nota fiscal de saída ===> [Lançamento Contábil Manual]
+         ||=> Contas a receber ===> [Lançamento Contábil Manual]
+         ||=> Depósito ===> [Lançamento Contábil Manual]
+
+Determinação de conta contábil - Para lançamentos automáticos
+ - Janela Determinação de conta contábil
+	- Vendas
+	- Compras
+	- Geral (por exemplo, encerraento do período)
+	- Estoque
+

@@ -1,0 +1,127 @@
+Manage Users and Groups
+
+Create, dele and modify local user accounts
+-----------------------
+
+Criação de Usuários # Nesta parte, você aprede a criar usuários locais e definir suas propriedades báscias, como diretório pessoal,shhell, UID e tipo de conta
+>> sudo useradd john # Cria o usuário local "john" usando as configurações padrão do sistema
+>> sudo useradd --shell /bin/othershell --home-dir /home/otherdirectory john # Cria "john" definindo manualmente o shell de login e o diretório pessoal.
+>> sudo useradd -s /bin/othershell -d /home/directory john # Cria o "john" usando opções abreviadas para definir o shell e o diretório pessoal
+>> sudo useradd -s /bin/othershell john # Cria "john" especificando apenas o shell de login
+>> sudo useradd --uid 1100 Smith # Cria "Smith" atribuindo explicitamente o UID 1100
+>> sudo useradd --system sysacc # Cria sysacc como uma conta de sistema destinada normalmente a serviços
+>> sudo passwd john # Define ou altera a senha do usuário john
+
+Arquivos e configurações padrão # Nesta parte, você aprende de onde o Linux obtém as configurações utilizadas quando um novo usuário é criado
+>> ls -a /etc/skel # Lista os arquivos ocultos e visíveis usados como modelo para o diretório pessoal de novos usuários
+>> sudo useradd --defaults
+>> sudo cat /etc/login.defs # Exibe as configurações padrão relacionadas à criação e gerenciamento de contas de usuários 
+
+Visualização de informações de usuários # Nesta parte você consulta os usuário existentes e identifica informações como UID, GID, groups, name e shell
+>> cat /etc/passwd # Exibe informações básicas das contas de usuários locais do sistema
+>> ls -ls /home/ # Lista os diretótrios pessoais existentes dentro de /home mostrando detalhes e tamanho em blocos
+>> id # Exibe o UID, GID e grupos associados ao usuário atual
+>> whoami # Exibe o nome do usuário atualmente autenticado na sessão
+
+Exclusão de usuários # Nesta parte, você aprende a remover contas locais e, quando necessário, também seus dretórios e arquivos pessoais
+>> sudo userdel john # Remove a conta "john", mas normalmente preserva seu diretório pessoal
+>> sudo userdel --remove john # Remove a conta "john" juntamente com seu diretório pessoal e arquivos associados
+>> sudo userdel -r john # Remove a conta "john" e seu diretório pessoal usando a opção abreviada -r 
+
+Alteração do diretório pessoal # Nesta parte, você aprende a mover ou alterar o diretório /home associado a uma conta existente
+>> sudo usermod --home /home/otherdirectory --move-home john # Altera o diretório pessoal de "john
+ para /home/otherdirectory  e move os arquivos existentes
+>> sudo usermod -d /home/otherdirectory -m john # Altera o diretório peossal de "john" e move seu conteúdo usando as opções abreviadas
+
+Alteração de propriedades do usuário # Nesta parte, você modifica características de uam conta existente, como nome de login e shell padrão
+>> sudo usermod --login  # Altera o nome de login da conta para "john"
+>> sudo usermod --shell /bin/othershell jane
+
+Bloqueio e desbloqueio de usuários # Nesta parte, vcê controla se uam conta pode autenticar utilizando sua senha
+>> sudo usermod --lock jane # Bloqueia a senha da conta "jane", impedindo a autenticação normal por senha
+>> sudo usermod --unlock jane # Desbloqueia a senah da conta "jane", permitindo novamente a autenticação normal por senha
+
+Expiração da conta # Nesta parte, você define ou remove uma data após a qual a conta deixa de ser considerada válida para login
+>> sudo usermod --expiredate 2021-12-10 jane # Define 10 de Dezembro de 2021 como a data de expiração da conta "jane"
+>> sudo usermod --expiredate "" jane # Remove  a data de expiração configurada para a conta "jane"
+
+Gerenicamento da senha com chage #Nesta parte, você controla a política de validade de senha incluindo último dia de alteração, período máximo e expiração
+>> sudo chage --lastday 0 jane # Define o último dia de alteração da senha de "jane" como dia 0, fazendo a senha expirar imediatamente
+>> sudo chage --lastday -1 jane # Remove a informação de último dia de alteração
+>> sudo chage --maxdays 30  jane # Define que a senha de "jane" deve ser alterada no máximo a cada 30 dias
+>> sudo chage --maxdays -1 jane # Remove o limite máximo de dias para validade da senha de "jane"
+>> sudo chage --list jane # Exibe todas as configurações de envelhecimento da senha da conta "jane"
+
+Create, Delete and Modify Local Groups and Group Memberships
+-----------------------
+
+Criação de grupos # Nesta parte, vamos aprender a criar grupos locais e adicionar usuários a esses grupos para controlar permissões e acesso a recursos
+>> sudo useradd john # Cria usuário local "john"
+>> sudo groupadd developers # Cria o grupo local "developers"
+
+Adicionar e visualizar membros de um grupo # Nesta parte você aprende a adicionar usuários a grupos suplementares e verificar quais grupos pertencem a determinado usuário
+>> sudo gpasswd --add john developers # Adiciona o usuário "john" como membro do grupo suplementar "developers"
+>> sudo groups john @ Exibe os grupos dos quais o usuário "john" é membro
+
+Remover usuário de um grupo # Nesta parte, você aprende a remover um usuário de um grupo suplementar sem excluir o susário ou o próprio grupo
+>> sudo gpasswd --delete john developers # Remove o usuário "jhon" do grupo "developers"
+
+Alterar ao grupo primário do usuário # Nesta parte, você aprende a definir um grupo existente como o grupo primário de um usuário
+>> sudo usermod --gid developers john # Define "developers" como o grupo primário de john" usando a opção longa
+
+Alterar o nome de um grupo # Nesta parte, você aprende a alterar o nome de um grupo existente sem excluir o grupo
+>> sudo groupmod --new-name programmers developers
+
+Excluir grupos # Nesta parte, você aprende a excluir grupos locais que não são mais necessários
+>> sudo groupdel programmers # Remove o grupo local "programmers"
+
+Alterar o grupo primário para outro grupo # Nesta parte, você utiliza novamente usermod -g para trocar o grupo primário de uma conta para outro grupo existente.
+>> sudo usermod --gid develoeprs john
+
+Manage access to the root account
+-----------------------
+>> sudo --login # Abre um shell interativo como o usuário root.
+>> logout # Encerra a sessão atual do shell e retorna para a sessão anterior.
+>> sudo passwd root # Define ou altera a senha da conta root.
+>> sudo passwd --unlock root # Desbloqueia a senha da conta root, permitindo novamente a autenticação por senha.
+>> sudo passwd --lock root # Bloqueia a senha da conta root, impedindo a autenticação por essa senha.
+
+Configure PAM
+-----------------------
+PAM (Pluggable Authentication Modules) é o sistema utilizado pelo Linux para controlar e aplicar regras de autenticação, autorização, gerenciamento de contas e sessões de usuários
+>> ls /etc/pam.d # Lista os arquivos de configuração PAM específicos de cada serviço do sistema
+/etc/pam.d/
+      ├── su       → regras PAM utilizadas pelo comando su
+      ├── sudo     → regras PAM utilizadas pelo sudo
+      ├── login    → regras PAM utilizadas pelo login
+      ├── sshd     → regras PAM utilizadas pelo SSH
+      └── passwd   → regras PAM utilizadas ao alterar senhas
+>> sudo vi /etc/pam.d/su # Abre o arquivo de configuração PAM utilizado pelo comando su para edição
+
+Como ler uma PAM
+Um configuração PAM normalmente segue esta estrutura
+| tipo | controle | módulo | argumentos |
+EX:.
+ |= auth | required | pam_wheel.so | use_uid
+
+Campo tipo (|tipo|)
+O primeiro campo "tipo" determina qual aspecto da autenticação ou sessão aquela regra PAM controla
+auth(Verifica senha = Autenticação), account(Verifica se a conta pode ser utilziado = Expiração), password(controla operações relacionadas à alteração ou criação de senhas.), session(ontrola ações realizadas quando uma sessão de usuário é iniciada ou encerrada.)
+
+Campo controle (|controle|)
+O segundo campo determina o que acontece quando o módulo PAM retorna sucesso ou falha.
+required (a regra precisa ser bem-sucedida, mas o PAM normalmente continua processando as outras regras antes de retornar a falha.) , requisite (a regra precisa ser bem-sucedida e, se falhar, o PAM interrompe imediatamente o processamento.), sufficient (se a regra for bem-sucedida e nenhuma regra required anterior tiver falhado, o processamento pode ser encerrado com sucesso.), optional (normalmente o resultado da regra não é determinante para o resultado final da autenticação)
+
+Campo módulo (|módulo|)
+O terceiro campo indica qual módulo PAM será executado para realizar aquela verificação ou ação.
+pam_wheel.so => restringir o uso de determinadas operações, como su para root, aos usuários pertencentes ao grupo wheel.
+pam_unix.so => autenticação tradicional baseada nos mecanismos locais do Linux
+//.so significa Shared Object.
+
+Campo argumentos (|argumentos|)
+Os argumentos são opções adicionais que modificam o comportamento do módulo PAM.
+use_uid => O use_uid é uma opção do pam_wheel.so que faz o módulo utilizar o UID real do processo para determinar o usuário que está fazendo a solicitação.
+
+>> man pam.conf
+>> man pam
+

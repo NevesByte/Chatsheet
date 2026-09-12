@@ -1,0 +1,466 @@
+Linux Essentials
+
+Linux Security
+----------------------------------------------
+Access Controls
+ - Access Controls methods make use of user and password based authentication to determine who can access the system
+PAM
+ - There is the PAM, which stands for Pluggable Authentication Modules (Other way to manage authentication in Linux)
+Network Security
+  - Restric or allow traffic to services, which is listening in the server´s port
+SSH Hardening
+  - SSH stands for Secure Shell, and it is used for remote access to a server over an unsecured network
+SELinux
+  - SELinux makes use of security policies for isolating applications running on the same system from each other to protect the Linux server.
+Many More
+
+Linux Accounts
+----------------------------------------------
+Every user in Linux has an associated account.
+[User]
+  |-[Username]
+  |-[UID]
+  |-[GID]
+  |-[Home Directory]
+  |-[Default Shell]
+>> id <username>
+It lists the UID, GID, username and the GROUPS that the user is part of
+>> grep -i michael /etc/passwd
+The user account maintains informations such as the USERNAME and PASSWORD used.
+Besides this, a user account also contains na identifier called UID, which is unique for each user
+>> cat /etc/passwd
+The information about a user account is stored in the /etc/passwd
+
+A linux group is a collection of users.
+[User]
+  |-[Username]
+  |-[UID]
+It is used to organize users based on common atributes such as role or function
+The information about groups is stored in the /etc/group
+Each group has a unique identifier called GID
+
+Account Types
+User Account 
+Superuser Account (UID = 0) => root
+System Accounts (UID < 100 OR between 500 - 100)
+Service Accounts
+>> id <username>
+>> who // users current logged into the users
+>> last // record of all logged-in users
+
+Switching Users
+>> su -
+>> su -c "whoami"
+>> sudo apt-get install nginx
+>> cat /etc/sudoers // This file defines the policies applied by the sudo command and can be updated using the vi sudo command.
+ - Only users listed in the /etc/sudoers file can make use of the sudo command
+>> grep -i ^root /etc/passwd
+
+Sudo Sintaxe File
+>> cat /etc/sudoers
+<user/%group> <host>=(<user>:<group>) <command>
+%sudo Servidor1=(bob) ALL
+
+Read and Use de system documentation 
+----------------------------------------------
+>> <command> --help # Consulta rápida
+>> man <command> # Documentação sobre um man
+>> apropos <search> # Procura por comandos na documentação
+>> apropos -s <modulos> <search>
+	>> sudo mandb # Atualiza a base de dados do apropos 
+<command> + TAB #Autocomplete
+<command> + TAB + TAB #List
+
+Locate, read and use system documentation including man, info, and files in
+----------------------------------------------
+>> info <command>
+>> cd /usr/share/doc
+    >> ls
+>> cd /usr/share/doc/<command/package>
+
+Create, delete, copy, and move files and directories
+----------------------------------------------
+Listing Files and Directories
+>> ls
+>> ls -a //all files
+>> ls -l /var/log/ //with path
+>> ls -alh // with size
+>> pwd //print work directory
+>> cd / #Go to root directory
+>> cd - #Go to previous directory
+>> touch Receipt.pdf
+>> touch /home/jane/Receipt.pdf
+>> mkdir Receipts #Make directory
+>> mkdir -p /tmp/1/2/3/4/5
+>> rmdir <directory>
+>> cp [source] [destination]
+   >> cp Receipt.pdf Receipts/
+   >> Receipt.pdf Receipts/ReceiptCopy.pdf
+>> cp -r [source] [destination]
+   >> cp -r Receipts/ BakcupReceipts/
+>> cp -p [source] [destination]h
+>> mv [source] [destination]
+   >> mv Receipt.pdf Receipts/
+   >> mv Receipt.pdf OldRepceits
+   >> mv Receipts/ BackupReceipts/
+>> rm Invoice.pdf
+   >> rm -r Invoices/
+
+Create and manage hard links
+----------------------------------------------
+>> stat <path>
+>> ln <path to target file> <path to link file>
+>> usermod -a -G <group> <user>
+>> chmod 660 <path>
+
+Create and manage soft links
+----------------------------------------------
+>> ln -s <target> <link-path>
+>> readlink <link-path>
+
+List, set, and change standard ugo/rwx permissions
+----------------------------------------------
+>> chgp <group-name> <file>
+>> groups
+>> sudo chown <owner> <file>
+>> sudo chown <user>:<group> <file>
+
+>> ls -li <path>
+[rwx|rwx|rwx]
+ ### ### ###
+  |   |   |=> others
+  |   |==> group
+  |==> owner
+>>--->>>--->>>>-->>>>> DIRECTION
+
+bit  | purpose
+ r   - read file
+ w   - write to file
+ x   - Execute (run)
+ -   - No permission
+
+>> chmod <permissions> <directory>
+    >> chmod u+rwx /Documents/officialguide
+    >> chmod u+rw,g=,o= <file>
+    >> chmod u-w,g=r,o+rw <file>
+    >> chmod 777 <file>
+	chmod u+rwx,g=rw,o=r <file>
+	chmod u=rwx,g-w,o-x <file>
+	chmod 764 <file>
+	-----------------(GREAT TABLE)----------------------
+	|	-(Add this)-------------------------	   |
+	|	|   x    | option |   examples     |	   |
+	|	| user   |   u+   | u+w/u+rw/u+rwx |	   |
+	|	| groups |   g+   | g+w/g+rw/g+rwx |	   |
+	|	| others |   o+   | o+w/o+rw/o+rwx |	   |
+	|	-(Only this)------------------------	   |
+	|	|   x    | option |   examples     |	   |
+	|	| user   |   u=   | u=w/u=rw/u=rwx |	   |
+	|	| groups |   g=   | g=w/g=rw/g=rwx |	   |
+	|	| others |   o=   | o=w/o=rw/o=rwx |	   |
+	|	-(Remove Option)--------------------	   |
+	|	|   x    | option |   examples     |	   |
+	|	| user   |   u-   | u-w/g-rw/o-rwx |	   |
+	|	| groups |   g-   | g-w/g-rw/g-rwx |	   |
+	|	| others |   o-   | o-w/o-rw/o-rwx |	   |
+	|	------------------------------------	   |
+	|	____________________________________       |
+	|	|     { rwx }, { r-x }, { r-- }    |       |
+	|	|-------###------###------###------|	   |
+	| 		111 = 7  101 = 5  100 = 4	   |
+	|       DIRECTION <<<<<<<--<<<<<--<<<<--<<<--<	   |
+	----------------------------------------------------
+
+SUID, SGID, and sticky bit
+|=> SUID(S): The Set User ID (SUID) bit enables an executable file to run with the privileges of its owner rather than those of the executing user.
+	|=>> chmod [SUID (4)] [PERMISSION (EX:.664)] <FILE>
+	|=>> chmod 4664
+	|=>> ls -l <FILE> => -rws------
+|=> SGID(s): The Set Group ID (SGID) bit works similarly to SUID but affects the group ownership. When set, the file is executed with the group privileges that own the file instead of those of the executing user.
+	|=>> chmod [SGID (2)] [PERMISSION (EX:.674)] <FILE>
+	|=>> ls -l <FILE> => ----rws---
+|=> SGID(4) + SUID(2) == 6
+	|=>> chmod 6664 <FILE>
+
+Finding Files with SUID and SGID
+|=> Finding Files with SUID Set:
+	|=> find . -perm /4000
+|=> Finding Files with SGID Set:
+	|=> find . -perm /2000
+
+The Sticky Bit
+|=> The sticky bit is primarily used on directories shared by multiple users. It restricts file deletion or renaming so that only the file owner (and the root user) can perform these actions, regardless of the directory’s write permissions.
+	|=> chmod 1666 <STICKDIR>
+	|=> ls -ld <STICKDIR>
+		|==> drwxrwxrwt // t - Stick bit ativado, d -Diretório
+
+Search for files
+SSH configuration files are typically found in /etc/ssh, while system logs reside in /var/log.
+/etc/ssh/ <Configuration files>
+/var/log/ <Logs files>
+/usr/share/ <List of Images>
+
+find <file> [not || \!] <-option>
+
+
+||-----------------------------------------------------------||
+||-----(>> find <path> <{not?}||{\!}> <search-parameters>)---||
+||-----------------------------------------------------------||
+|| >> find /usr/share/ -name '*.jpg'			     ||
+|| All image files with jpg extension			     ||
+||-----------------------------------------------------------||
+|| >> find /lib64/ -size 10M				     ||
+|| >> find /lib64/ -size -10M				     ||
+|| >> find /lib64/ -size +10M				     ||
+|| >> find <path> -size [size]				     ||
+|| Select just files that meet a size condition		     ||
+||				   			     ||
+||	--(GREAT TABLE)--				     ||
+||	| c | bytes     |				     ||
+||	| k | kilobytes |				     ||
+||	| M | megabytes |				     ||
+||	| G | gigabytes |				     ||
+||	-----------------				     ||
+||				   			     ||
+||-----------------------------------------------------------||
+||____________________(Modification)_________________________||
+|| >> find /dev/ -mmin 1	#minutes		     ||
+|| >> find /dev/ -mmin -1				     ||
+|| >> find /dev/ -mmin +1				     ||
+|| >> find /dev/ -mtime 2	#24 horas	       	     ||
+|| See all files that was modified in last minute            ||
+||___________________(Change Modification)___________________||
+|| >> find /dev/ -cmin -5 # Change Minute		     ||
+||-----------------------------------------------------------||
+|| >> find <path> -[i]name <value>			     ||	
+||		    |==> insensitive			     ||
+||-----------------------------------------------------------||
+|| >> find -perm 664  #find files with exactly 664 perms     ||
+|| >> find -perm -664 #find files with at least 664 perms    ||
+|| >> find -perm /664 #find files with any of this perms     ||
+||-----------------------------------------------------------||
+
+Compare and manipulate file content
+----------------------------------------------------------------------
+>> cat <file-path>
+>> tac <file-path>
+----------------------------------------------------------------------
+>> tail <file-path>
+>> tail -n <file-path>
+----------------------------------------------------------------------
+>> head <file-path>
+>> head -n 20 <file-path>
+----------------------------------------------------------------------
+>> sed 's/<error-identified>/<correct manner>/g' <file>
+        |=> substitute			      |=> global, change all !
+>> sed 's/<error-identified>/<correct manner>/' <file> //change just the first one
+>> sed -i 's/<error-identified>/<correct-manner>/g' <file> --in-place
+>> sed -i '<LineInit>, <LineEnd> s/<error-identified>/<correction>/g'
+----------------------------------------------------------------------
+>> cut -d ' ' -f 1 <file> first field until identify the ' '
+>> cut -d ',' -f 3 <file>
+----------------------------------------------------------------------
+>> sort <file> | uniq
+----------------------------------------------------------------------
+>> diff <old-file> <new-file> 
+>> diff -c <old-file> <new-file>
+>> diff -y <old-file> <new-file>
+----------------------------------------------------------------------
+
+Pagers and vi demo
+----------------------------------------------------------------------
+Pagers are programs that allow you to open multiple pages of text and navigate through them in the terminal
+  >> less <file-path>
+	>> /debug // find out text
+----------------------------------------------------------------------
+  >> more <file-path> //navigate
+----------------------------------------------------------------------
+  >> vim // open a text editor
+	>> /this\c // INSENSITIVE
+	>> /this
+	>> :<line-number> //move cursor
+	>> PRESS Y 2x // copy
+	>> PRESS P // paste
+	>> PRESS D 2x // cut
+	>> :wq //save changes
+	>> :q! //withou make saving changes
+----------------------------------------------------------------------
+
+Search file using Grep
+----------------------------------------------------------------------
+>> grep <text> <file-path> // Procura por linhas que contenham o texto informado no arquivo
+>> grep -i <text> <file-path> // Procura ignorando diferenças entre letras maiúsculas e minúsculas
+>> grep -r <text> <directory-path> // Procura o texto recursivamente em todos os arquivos do diretório
+>> grep -w <text> <file-path> // Procura apenas pela palavra exata
+>> grep -o <text> <file-path> // Exibe somente o texto que corresponde ao padrão encontrado, e não a linha inteira.
+----------------------------------------------------------------------
+
+Analyze Text With Regular Expressions
+----------------------------------------------------------------------
+^ $ . * + {} ? | [] () [^]
+>> grep '^<text>' <file-path> //starts with
+>> grep '<text>$'  <file-path> //ends with
+>> grep -r '<text1>.<text2>' <directory-path>
+>> grep '\<EXPRESSION>' <file-path>
+-----------------------
+| let* = lettt...t(n) |
+-----------------------
+>> grep -r 'let*' <directory-path> //t 0 or more
+>> grep -r '<text>' <file-directory>
+>> grep -r '0+' <directory-path> //find just 0+
+>> grep -r '0\+' <directory-path> // 1 or more
+
+Extended Regular Expressions
+----------------------------------------------------------------------
+>> egrep -r '<text>{3,}' <path-directory> //This text appears 3 or more times
+>> egrep -r '<text>{,3}' <path-directory> //This text appears at most 3 times
+>> egrep -r '\b <text>{3} \b' <path-directory> //This text appears exactly 3 times
+>> egrep -r '<text>{3, 5}' <path-directory> //This text appears between 3 and 5 times
+>> egrep -r 'disabled?' <path-directory> //This text appears without 'd'
+>> egrep -r 'disabled|enabled' <path-directory> //One (disabled) or other (enabled)
+>> egrep -r 'c[<opt1>, <opt2>, <opt3>]' <path-directory> //It says that this need choose some option here
+>> egrep -r '/dev/(([a-z]|[A-Z])*[0-9]?)*' <directory-path>
+>> egrep -r 'http[^s]' <path-directory>
+
+egrep -r '<text>{3,}' <directory-path>
+egrep -r '<text>{,3}' <directory-path>
+egrep -r '<text>{3}' <directory-path>
+egrep -r '<text>{3,5}' <directory-path>
+egrep -r '<text1>|<text2>' <directory-path>
+egrep -r '<text1>?' <direcotry=path>
+egrep -r '/dev/([a-z]|[A-Z])*[0-9]?)*' <path-directory>
+egrep -r 'http[^s]' <directory-file>
+----------------------------------------------------------------------
+
+Archive, backup, compress, uncompress files
+----------------------------------------------------------------------
+Backup
+backup.tar //archive
+   ||
+backup.tar.gz //compress
+   ||
+copy the backup to your local state //backup
+
+tar = tape archive //Tar i basically a packer and unpacker. It can take one, teo, tem, or  million separate files and directories and pack them all within a single tar file, also called a tarball. And then we can take this tar file and move it somewhere else and unpack all the files and directories within it on another computer. 
+
+>> tar --list --file archive.tar // Display the content of that archive.tar
+>> tar --create --file archive.tar <file> // Create a tar archive 
+>> tar --append --file archive.tar <file> // Append a file to a tar archive
+>> tar --extract --file archive.tar
+>> tar --extract --file archive.tar --directory <directory>
+
+Compress and Uncompress Files
+Reducing file size with compression is not only useful because it requires
+
+===========================================================
+||     [DIRECTION]	    ||	    [DIRECTION]          ||
+|| >-->>-->>>-->>>>-->>>>>  || <-<<--<<<--<<<<--<<<<<	 ||
+|| Compression		    || Decompression             ||
+|| >> gzip <file>           || >> gunzip <file>          ||
+|| >> bzip <file>	    || >> bunzip <file>          ||
+|| >> xz <file>		    || >> unxz <file>            ||
+||			    ||			         ||
+===========================================================
+||(Ex:.)----------------------------------------------------------------------------------------------------------------------------||
+|| >> gzip --keep <file> // Comprresses the file but keeps the original file instead of deleting iot after creating the .gz archive ||
+|| >> gzip --list <file> // Displays information about a compressed .gz file, such as its compressed size, original size...	    ||
+||----------------------------------------------------------------------------------------------------------------------------------||
+
+>> zip archive.zip <file>
+>> zip -r archive.zip <directory>/
+>> unzip archive.zip
+
+>> tar --create --gzip --file archive.tar.gz <file> //Create a TAR archive and compress it using Gzip (.tar.gz)
+>> tar --create --bzip2 --file archive.tar.bz2 <file> //Create a TAR archive and compress it using Bzip2 (.TAR.BZ2), which compress better than Gzip
+>> tar --create --xz --file archive.tar.xz <file> //Create a TAR archive and compress it using XZ (.tar.xz), offering hishest compression but taking more time
+>> tar --create autocomplete --file archive.tar.gz <file> //Create a TAR archive and compress and automatically choose based on the file extension
+>> tar caf archive.xz <file>//Short form of the previous command: -c= create, -a=autocomplete, -f=file 
+
+Archive, compress, unpack and uncompress files using star
+|>> star -cv file=<file-path>/archive.star <file> // Create (-c) a STAR archive and display the processed files (-v)
+|>> star -tv file=<file-path>/archive.star // List (-t) the contents of the archive without extracting them
+|>> star -xv file=<file-path>/archive.star // Extract (-x) the archive into the current directory and display the extracted files (-v)
+|>> star -XV file=<file-path>/archive.star -C /tmp/ // Extract (-x), Extract with permissions (-X) and preserve them in ... (-C)
+
+Use input-output redirection (>, >>, |, 2>)
+>> sort <file> > <redirection-target> // Sorts (Action) and OVERwites <redirection-target> with sorted output
+>> sort <files> >> <redirection-target> // Sorts (Action) and appends <redirection-target> with new content from the action
+
+
+STDIN(<), STDOUT(), STDERR
+stdin (standard input) < //Default input stream where a command receives data, usually from the keyboard or another command/file
+sdout (standard output) 1> //Default output stream where a command sends its normal results, usually to the terminal or a file 
+stderr (standard error) 2> //Default error stream where a command sends error messages, independent of normal output
+
+--(EXAMPLES)--
+>> grep -r '^The' /etc/ 2>/dev/null //discards all error messages by redirecting STDERR to /dev/null.
+>> <command> 2>&1 // Redirects both the normal output (STDOUT) and error output (STDERR) into the same file named outputfile.
+
+Redirecting Input
+>> sendemail <email> < <file.txt> //Uses the contents of file.txt as the command´s standard input instead of waiting for keyboard input
+
+Heredoc and Here String
+>> sort <<EOF // Starts a Here Document, allowing you to type multiple lines directly into the command until the delimiter (EOF) is reached.
+Example:
+sort <<EOF
+banana
+apple
+orange
+EOF
+
+>> bc <<<1+2+3+4 // A Here String sends a single line of text directly to a command as its input, making it useful for short values or expressions.
+		 // In this example, the text "1+2+3+4" is passed to bc, which calculates the expression and prints the result (10).
+
+Backup files to a Remote System
+
+Syncing Two Directories
+|--------------------------------|
+| [Remote Server]		 |
+|	|=[/home/aaron/Pictures] |
+| (SSH daemon)			 |
+|-----||-------------------------|
+   |--||----------|
+   | Local Server |
+   | (Pictures)	  |
+   |--------------|
+>> rsync -a Pictures/ aaron@9.9.9:/home/aaron/Pictures/
+	    [Local]   [SSH to a Server]:[Directory]
+>> rsync -a aaron@9.9.9:/home/aaron/Pictures/ Picture
+	    [SSH to a Server]:[Directory]     [Local]
+>> rsync -a Pictures/ /Backups/Pictures/
+	    [Local 1] [Local 2]
+|------------------------------------------------------|
+| -->-->>-->>>-->>>>-->>>>>-->>>>>>-->>>>>>>-->>>>>>>> |
+|  (Synchorinze it)                      (On this)     |
+|--[Direction]-----------------------------------------|
+
+Imaging
+[Picture of that disk] ==============> [10101] ~Bit by bit copy
+>> sudo dd if=/dev/vda of=diskimage.raw bs=1M status=progress
+    ||  || ||          ||               ||      ||===> Show the progress that is been made
+    ||  || ||          ||               ||===> Size of storage
+    ||  || ||	       ||===> Output file, where you are dois to specify
+    ||  || ||===> Input file (Specify partition/path to the disk)
+    ||  ||===> Command to image
+    ||===> Permissions 
+
+Securely files between systems
+We´ll now look at how to securely transfer files between files using SCP and SFTP 
+>> scp aaron@192.168.1.27:/home/aaron/myfile.tgz /home/aaron/myfile.tgz
+       [SSH to a Server]:[Server directory]      [Local-Path]
+>> scp /home/aaron/myfile.tgz aaron@192.168.1.27:/home/aaron/myfile.tgz
+       [Local-Path]           [SSH to a Server]:[Server directory]
+>> scp aaron@192.168.1.27:/home/aaron/myfile.tgz other@192.168.1.62:/home/aaron/myfile.tgz
+       [SSH to a Server]:[Server directory]      [SSH to a Server]:[Server directory] (OTHER)
+|------------------------------------------------------|
+| -->-->>-->>>-->>>>-->>>>>-->>>>>>-->>>>>>>-->>>>>>>> |
+|  (Copy it)                                (On this)  | 
+|--[Direction]-----------------------------------------|
+
+>> sftp aaron@192.168.1.27
+>> sftp> help //Thst is the same of >> sftp> ?
+>> sftp> cd /Pictures
+>> sftp> get <file>
+>> sftp> get -r <directory>
+>> sftp> put <file>
+>> sftp> put -r <directory>

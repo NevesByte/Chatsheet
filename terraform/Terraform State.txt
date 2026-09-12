@@ -1,0 +1,111 @@
+Terraform State
+Intorduction to Terraform State
+Terraform state is a file that tracks the resources managed by Terraform, including their IDs and relationships
+ - It acts as a single source of truth for your infrastructure. Without the statefile, Terraform would not know its current state
+ - Terraform cannot operate without state
+ - Before any operation, Terraform does a refresh to update the state with the real-world infrastructure
+
+Why Terraform State is important
+ - Resource Managemnt: Enables Terraform to determine the difference between the desired and current state
+ - Dependency Mnagament: Tracks resource relationships to apply updates in the correct order
+ - Code Collaboration: Remote state enales secure, shared workflows for teams
+
+Terraform State
+" Terraform State maps the resources in your configs to the real-world infrastructure "
+
+ - Terraform Configuration
+    - Resource Block
+    - Resource Block
+    - Resource Block
+ --------------------------
+	   ||
+	   ||
+     --------------
+     ( State File )
+   Kubernetes Cluster
+        Database
+     --------------
+           ||
+	   ||
+ --------------------------
+ - Cloud Infrastructure
+   - Kubernetes Cluster
+   - Database
+   - Gen AI Service
+
+Where is stored my Terraform State
+ - By default, Terraform stores state in the current working directory in a JSON-formatted file named 'terraform.tfstate'
+ - Terraform needs to lock the state file when performing any operations that might write to the file
+ - Terraform can be configured to store state in a shared location. A backend configuration will determine where state is stored
+terraform {
+   backend "type" {
+     # Backend-specific configuration
+   }
+}
+
+Key Components
+  - Backend Type - Specifies where state is sotred (s3, azurerm, gcs, etc...)
+  - Backend Configuration - Provider-specific settings for accessing the backend
+  - State Locking - Optional but reccomended (Lock file for S3, automatic for others)
+
+Important Notes
+  - Backend configuration goes in a terraform block, not a provider block
+  - You mmust run terraform init after adding or changing backend configuration
+
+terraform {
+  backend "s3" {
+     bucket = "bucket-name" // Name of the bucket name
+     key = "prod/terraform.tfstate" // The S3 object (file) used to store state data
+     region = "us-east-1" // The AWS region of the S3 bucket
+     use_lockfile = true // Enable State Locking
+  }
+}
+
+Inspecting Terraform State
+Primary CLI Commands:
+  - terraform state list // list all resources in Terraform state
+  - terraform show // display state or plan details
+Secondary subcommands available
+  - terraform state mv // move resource
+  - terraform state rm // remove a resource from state
+  - terraform state pull // download state from current location
+  - terrafrom state push // push state to the configured backend
+
+State Drift
+State drift occurs when the state of terraform configuration is not equals to the real world resources and then when you use 'terraform plan' it will compare the differences between this two parts (real-world and terraform state), which can be revert using terraform apply the bring the recent modifciations in your terraform file, replacing everything. But, if you use terraform apply -refresh-only, will change your local configuration and state terraform file according to the real-world modifications
+
+What Happens if you lose state ?
+if you lose your state file and run 'terraform plan' you will create more resource than what already exists
+To avoid this, use: (It will analyse the current resources in cloud and copy all configurations again in the terraform configurations)
+    - import block
+    - terraform import
+
+Managing Multiple Enviroments with Workspaces
+  - Terraform Workspace
+"Create in the same working directory configurations for differents workspaces, such as "development account", "QA account", "Testing Account" "
+  - What is a Terraform Workspace ? # A workspace is a named container for a separate instance of your Terraform state
+     - Each wokspace maintains its own isolated state file # Each workspace tracks different infrastructure resources independently
+     - You´ve already been using one ! # Terraform automatically creates a workspace called defualt when you run terraform init
+     - Switch workspaces to switch environments # Same configuration code, same backend, but different state for dev, staging and production
+
+my-tf-project/
+  |- main.tf
+  |- providers.tf
+  |- terraform.tfstate
+  |- terraform.tfstate.d # defualt enviroment
+       |- dev/
+       |   |- terraform.tfstate # dev enviroment
+       |- testing/
+	   |- terraform.tfstate # testing enviroment
+
+ - When you create additional workspaces, Terraform creates a terraform.tfstate.d/ directory
+ - Each workspace gets its own subdirectory with an isolated state file
+ - The default workspace state remains in te root direcotry
+
+Creating and Switching Workspaces
+ - terraform workspace list
+ - terraform workspace new <workspace-name>
+ - terraform select <workspace-name>
+ - terraform delete <workspace-name>
+ - terraform show
+   

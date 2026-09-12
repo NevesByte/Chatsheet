@@ -1,0 +1,48 @@
+Manage Containers - Practice
+
+podman ps
+podman ps -a
+podman pull <image>
+podman pull <registry>/<namespace>/<image>
+podman images
+podman rmi <image>
+podman rm <container>
+podman stop <container>
+podman kill <container>
+podman run -d --name <container-name> -p <client-port>:<container-port> <image>
+curl localhost:8080
+sudo vi /etc/containers/registries.conf
+/////////////////////////////////////////////////////////////////////////
+sudo yum install skopeo
+skopeo inspect <repo>
+skopeo inspect --config <repo>
+skopeo copy <repo2> <repo1>
+skopeo delete docker://localhost:5000/imagename:latest
+skopeo sync --src <source> --dest <destination> <repo>
+
+sudo yum install container-tools
+sudo mkdir -p ~/.config/containers/systemd
+sudo mkdir -p ~/<container-storage>
+
+loginctl enable-linger <user>
+sudo vi ~/.config/containers/systemd/container_service.container
+------------------------------------------------------------------
+[Unit]
+Description=Container Service
+
+[Container]
+Image=<image>
+ContainerName=<container-name>
+PublishPort=1025:80
+Volume=home/<user>/container-storage:/var/www/html:z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
+------------------------------------------------------------------
+systemctl --user daemon-reload
+systemctl --user enable --now container-container_service.service
+
+curl 127.0.0.1:1025/kodekloud

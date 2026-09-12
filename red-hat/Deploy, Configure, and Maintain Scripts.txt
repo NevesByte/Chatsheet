@@ -1,0 +1,220 @@
+Deploy, Configure, and Maintain Scripts
+
+Schedule tasks to run at a set date and time
+-------------------------
+Agendamento de Tarefas (Cron, Anacron e At)
+O Cron, Anacron e At permitem automatizar a execução de comandos ou scripts em horários específicos ou em momentos futuros
+
+Entendendo o Cron # O Cron executa tarefas automaticamente em horários e datas definidos pelo usuários
+>> cat /etc/crontab # Exibe a configuração global do serviço Cron
+[*, , , - , /]
+
+Descobrindo o Caminho do Comando # Antes de agendar um comando, é recomendado descobrir seu caminho absoluto
+>> which touch # Exibe o caminho completo do comando
+//SAÍDA: /usr/bin/touch
+
+Editando a Crontab # Cada usuário possui uma tabela (crontab)
+>> crontab -e # Abre a crontab do usuário para edição
+MIN HORA DIA_DO_MÊS MÊS DIA_DA_SEMANA COMANDO
+
+Estrutura dos Agendamentos
+[min] [hora][dia do mês][mês][dia da semana] <path> <command>
+EX:. 35 6 * * * /usr/bin/touch test_passed 
+0 3 * * 0 /usr/bin/touch test_passed
+0 3 * * 7 /usr/bin/touch test_passed
+0 3 15 * * /usr/bin/touch test_passed
+0 3 * * * /usr/bin/touch test_passed
+0 * * * * /usr/bin/touch test_passed # Executa no minuto 0 de todas as horas.
+
+Gerenciando Crontabs # É possível listar, editar e remover as tarefas agendadas de qualquer usuário
+>> sudo crontab -l # Lista a crontab do usuário atual (ou do boot)
+>> sudo crontab -e -u <user> # Edita a crontab de um usuário específico
+>> sudo crontab -r # Remove toda a crontab do usuário atual
+>> sudo crontab -r -u <user> # Remove toda a crontab de um usuário específico
+
+Diretórios Automáticos do Cron # Scripts colocados nesses diretórios são executados automaticamente conforme sua frequência
+>> /etc/cron.hourly # Executa a cada hora
+>> /etc/cron.daily # Executa diariamente
+>> /etc/cron.weekly # Executa semanalmente
+>> /etc/cron.monthly # Executa mensalmente
+
+Anacron # O Anacron executa tarefas agendadas que foram perdidas porque o computador estava desligado
+>> sudo vim /etc/anacrontab # Edita a configuração do Anacron
+>> sudo anacron -T # Verifica se a configuração do Anacron possui erros
+@daily
+@weekly
+@monthly
+7 // 7 in 7 days
+
+Agendando uma Execução Única (At) # O comando at agenda uma única execução para uma data ou horário específico
+>> at 15:00
+>> at "August 20 2022"
+>> at "2:30 August 20 2022"
+>> at "now + 30 minutes"
+>> at "now + 3 hours"
+>> at "now + 3 days"
+>> at "now + 3 weeks"
+>> at "now + 3 months"
+at> touch /tmp/teste.txt
+at> echo "Olá" >> /tmp/log.txt
+at> <Ctrl+D>
+
+Gerenciando Tarefas do At # É possível listar, visualizar e remover tarefas agendadas pelo at
+atq # Lista todos os trabalhos agendados
+at -c 20 # Exibe o conteúdo do trabalho de ID 20
+atrm 20 # Remove o trabalho de ID 20
+
+Verify Completion of Scheduled Jobs
+-------------------------
+Esta seção mostra como confirmar que tarefas agendadas pelo Cron Anacron e At foram executadas corretamente por meio dos logs do sistema
+
+Verificando Jobs do Cron # O Cron registra a execução de suas tarefas no arquivo de log do sistema, permitindo confirmar se elas foram executadas
+
+crontab -e # Abre o crontab do usuário para editar os agendamentos
+* * * * * /bin/echo "Just testing cron"
+* * * * * /bin/echo "Just testing cron again"
+
+Visualizando os logs do Cron
+>> sudo cat /var/log/cron # Exibe todas as entradas de logs geradas pelo serviço Cron
+>> sudo crontab -r # Remove todos os agendamentos do usuário atual
+
+Consultando o Crontab Global # O arquivo /etc/crontab contém a configuração global do Cron e serve como referência para sua sintaxe
+>> cat /etc/crontab # Exibe a configuração global do serviço Cron
+MAILTO=root # Define o usuário que receberá por e-mail a saída produzida pelos Jobs do Cron
+
+Verificando Jobs do Anacron # O Anacron registra a execução de suas tarefas no mesmo log utilizado pelo Cron
+>> sudo vi /etc/anacrontab # Edita a configuração do Anacron
+   1 10 test_job /binecho "Testing anacron"
+
+Executando imediatamente
+>> sudo anacron -n # Executa imediatamente todos os Jobs pendentes do Anacron
+
+Registrando a saída do Anacron # É possível enviar a saída do comando para o Jounral do systemd utilizando systemd-cat
+>> /bin/echo "Testing anacron" | systemd-cat --identifier=test_job
+>> journalctl -e
+
+Verificando Jobs do At
+O comando at agenda uma execução única e registra seu início nos logs do sistema
+at "now + 1 minute" # Agenda um comando para executar daqui a um minuto
+
+Manage the Startup Process and Services
+-------------------------
+Gerenciamento do Processo de Inicialização e Serviços (systemd) # O systemd é o sistema de inicialização (init) responsável por iniciar o Linux, gerenciar serviços e controlar recursos do sistema durante e após o boot
+- Init: É o primeiro processo iniciado pelo kernel PID 1, responsável por inicializar e gerenciar os demais processos do sistema
+- Service: Unidade que executa e gerencia um serviço ou daemon em segundo plano
+- Socket: Unidade que aguarda conexões e inicia automaticamente um serviço quando ele é necessário
+- Device: Unidade que representa um dispositivo de hardware reconhecido pelo sistema
+- Timer: Unidade que agenda a execução automática de serviços em horários ou intervalos definidos
+
+Visualizando e Editando Serviços # Nesta etapa, você consulta, modifica e restaura os arquivos de configuração de um serviço
+
+>> sudo systemctl cat sshd.service # Exibe o conteúdo completo do arquivo da unidade do serviço
+>> sudo systemctl edit --full sshd.service # Abre uma cópia completa da configuração do serviço para edição.
+>> sudo systemctl revert sshd.service # Remove alterações locais e restaura a configuração original do serviço.
+
+Controlando a Execução de Serviços # Nesta etapa, você inicia, para, reinicia ou recarrega um serviço em execução.
+>> sudo systemctl status sshd.service # Exibe o estado atual e informações do serviço.
+>> sudo systemctl stop sshd.service # Para a execução do serviço.
+>> sudo systemctl start sshd.service # Inicia o serviço.
+>> sudo systemctl restart sshd.service # Reinicia completamente o serviço.
+>> sudo systemctl reload sshd.service # Recarrega a configuração sem interromper o serviço.
+>> sudo systemctl reload-or-restart sshd.service # Recarrega a configuração ou reinicia o serviço caso o reload não seja suportado.
+
+Habilitando e Desabilitando Serviços # Nesta etapa, você define se um serviço será iniciado automaticamente durante o boot
+>> sudo systemctl disable sshd.service # Impede que o serviço seja iniciado automaticamente no boot.
+>> sudo systemctl status sshd.servie # Exibe o estado atual do serviço.
+>> sudo systemctl is-enabled sshd.service # Informa se o serviço está habilitado para iniciar no boot.
+>> sudo systemctl enable sshd.service # Configura o serviço para iniciar automaticamente no boot.
+>> sudo systemctl enable --now sshd.service # Habilita o serviço no boot e o inicia imediatamente.
+>> sudo systemctl disable --now sshd.service # Desabilita o serviço no boot e o interrompe imediatamente.
+
+Bloqueando um Serviço # Nesta etapa, você impede completamente que um serviço seja iniciado
+>> sudo systemctl mask atd.service # Bloqueia totalmente o serviço, impedindo qualquer inicialização.
+>> sudo systemctl unmask atd.service # Remove o bloqueio e permite iniciar o serviço novamente.
+
+Listando Serviços # Nesta etapa, você visualiza todos os serviços conhecidos pelo systemd.
+>> sudo systemctl list-units --type service --all # Lista todos os serviços carregados, ativos e inativos.
+
+Install and update software packages from Red Hat Network, a remote repository, or from the local file system
+-------------------------
+O YUM/DNF permite registrar o sistema, configurar repositórios e instalar, atualizar ou remover pacotes de software do Red Hat Enterprise Linux
+
+Registrando o Sistema no Red Hat # Nesta etapa, o sistema é registrado na Red Hat e associado a uma assinatura para acessar os repositórios oficiais
+>> sudo subscription-manager register --username <user> --password <password> # Registra o sistema na Red Hat utilizando uma conta
+>> sudo subscription-manager attach --auto # Anexa automaticamente uma assinatura disponível ao sistema
+
+Visualizando Repositórios # Nesta etapa, você consulta os repositórios disponíveis e suas configurações
+>> sudo yum repolist # Lista apenas os repositórios atualmente habilitados
+>> sudo yum repolist -v # Lista os repositórios habilitados com informações detalhadas
+>> sudo yum repolist --all # Lista todos os repositório, habilitados e desabilitados
+
+Habilitando e Desabilitando Repositórios # Nesta etapa, você ativa ou desativa repositórios para disponibilizar ou bloquear seus pacotes
+>> sudo subscription-manager repos --enable <repository> # Habilita o repositório
+>> sudo subscription-manager repôs --disable <repositor> # Desabilita o repositório
+>> sudo yum-config-manager --enable <repositor> # Habilita um repositório utilizando o yum-config-managet
+>> sudo yum-config-manager --disable <repository> # Desabilita um repositório utilizando o yum-config-manager.
+
+Gerenciando Arquivos de Repositório
+>> sudo yum install yum-utils # Instala utilitários adicionais para gerenciamento do YUM.
+>> sudo yum-config-manager --add-repo <repository> # Adiciona o repositório
+>> sudo yum repolist -y # Exibe informações detalhadas dos repositórios.
+>> sudo vi <repository> # Edita manualmente o arquivo de configuração do repositório Docker.
+[docker-ce-stable]
+name=Docker CE Stable - $basearch
+baseurl=<URL>
+gpgkey=<http>
+
+Pesquisando Pacotes # Nesta etapa, você pesquisa pacotes disponíveis nos repositórios.
+>> sudo yum search web server # Procura pacotes relacionados às palavras "web" e "server"
+>> sudo yum search "web server" # Procura exatamente pela expressão "web server".
+>> sudo yum info nginx # Exibe informações detalhadas sobre os pacotes nginx
+
+Instalando e Removendo Pacotes # Nesta etapa, você instala, reinstala ou remove pacotes individuais
+>> sudo yum install nginx # Instala o pacote nginx
+>> sudo yum reinstall nginx # Reinstala o pacote nginx mantendo sua configuração
+>> sudo yum remove nginx # Remove o pacote nginx do sistema
+
+Gerenciando Grupos de Pacotes # Nesta etapa, você instala ou remove conjuntos completos de pacotes relacionados
+>> sudo yum group list # Lista os grupos de pacotes disponíveis
+>> sudo yum group list --hidden # Lista também os grupos ocultos
+>> sudo yum group install "Server with GUI" # Instala todos os pacotes do grupo "Server with GUI"
+>> sudo yum group remove "Server with GUI" # Remove todos os pacotes pertencentes ao grupo
+
+Instalando Pacotes RPM Locais
+>> sudo wget <url> # Baixa um arquivo da internet
+>> sudo yum install <pacote>
+>> sudo yum remove <pacote>
+
+Atualizando o Sistema # Nesta etapa, você verifica e instala atualizações disponíveis para os pacotes do sistema
+>> sudo yum check-update # Verifica quais pacotes possuem atualizações disponíveis
+>> sudo yum update # Atualiza todos os pacotes instaldos para suas versões mais recentes
+
+Repository (Repo) # Local onde os pacotes de software ficam armazenados para instalação e atualização.
+subscription-manager # Ferramenta utilizada para registrar o sistema e gerenciar assinaturas da Red Hat.
+yum-config-manager # Ferramenta para adicionar, habilitar ou desabilitar repositórios.
+RPM # Formato de pacote utilizado por distribuições Red Hat para instalar softwares.
+Package Group # Conjunto de pacotes relacionados que podem ser instalados ou removidos de uma única vez.
+
+Work with package module streams
+-------------------------
+Os Modules Streams permitem instalar e alternar entre diferentes versões de um mesmo software sem afetar os demais pacotes do sistema
+
+Consultando os Módulos Disponíveis # Nesta etapa, você visualiza os módulos disponíveis e suas versões (streams) nos repositórios.
+>> sudo yum module list # Lista todos os módulos disponíveis nos repositórios
+>> sudo yum module list nodejs # Exibe todas as versões (streams) disponíveis do módulo Node.js
+
+Instalando um Pacote # Nesta etapa, você instala o pacote utilizando a versão padrão definida pelo módulo.
+>> sudo yum install nodejs # Instala a versão padrão do Node.js definida pelo repositório
+
+Instalando um Module Stream # Nesta etapa, você instala uma versão específica (stream) do módulo juntamente com um perfil de instalação.
+>> sudo yum module install nodejs:14/development
+
+Verificando Módulos Instalados # Nesta etapa, você consulta quais streams do módulo estão instalados no sistema
+>> sudo yum module list --installed nodejs # Lista os streams do Node.js atualmente instalados
+
+Resetando um Module Stream # Nesta etapa, você remove a seleção do stream atual para permitir escolher outra versão
+>> sudo yum module reset nodejs # Remove a seleção do stream ativo do módulo Node.js
+
+Alterando a Versão do Módulo # Após o reset, uma nova versão do módulo pode ser instalada
+>> sudo yum module install nodejs:16/development # Instala o stream 16 do Node.js utilizando o perfil "development".
+>> sudo yum module list --installed nodejs # Confirma qual stream do Node.js está instalado.

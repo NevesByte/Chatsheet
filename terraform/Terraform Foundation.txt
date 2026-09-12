@@ -1,0 +1,90 @@
+Terraform Foundation
+
+ - Introduction to Terraform
+ The industry standard Infrastructure as Code (IaC) tool that automates the provisioning, management, and versioning of infrastructure;
+
+Key features
+  - Codify Your Infrastructure: Rather than clicking aorund in a console, create a repeatable, versioned workflow to provision and manage resources
+  - Standardize Worflows: Use a single tool to deploy and manage resource required for application workloads. Quicly sacle up using modules and other features
+  - Platform Agnostic: Deploy infrastructure as code using HCL to provision from any cloud or datacenter
+
+Benefits of Terraform:
+ - Version contorl and auditibility: Infrastructure changes are tracked in version control systems, providing a clear history and ability to revert
+ - Automation and efficiency: Automate the provisioning and management of infrastructure, reducing manual tasks and accelerating deployment times
+ - Scalability & Flexibility: Quickly scale infrastructure up or down to adapt to changing requirements by modifying code instead of manually changing resources
+ - Collaboration: Teams can collaborate on infrastructure changes just like application code, improving transparecny and reducing silos in operations
+ - Consistency & Repeatability: Ensures that infrastructure is consistently deployed across enviroments, reducing configuration drift and human errors
+
+Learn the Basics of HCL
+ - Terraform configuration language to describe the infrastructure that Terraform manages
+
+block_type "block_level" "block_label" {
+   first_argument = expression or value
+   second_argument = expression or valude
+   thrid = expression o value
+}
+
+first_argument = "value 1"
+
+# data blokcs
+data "aws_availability_zone" "available" {}
+data "aws_region" "current" {}
+
+# resource block
+#Type of #Resource  #Name
+block    type        
+resource "aws_vpc"  "vpc" {
+   cidr_block = var.vpc_cidr
+
+   tags = {
+      Name = var.vpc_name
+      Enviroment = "demo_enviroment"
+      Terraform = "true"
+   }
+}
+
+Resource Referencing 
+ - Resource referencing allows you to connect resources within your configuration, making it easy to share data between resources and build dependencies
+
+  [Netowrk Configuration]
+      ||	   ||
+   [Firewall] [Virtual Machine]
+
+github.rf
+	|=> extension
+
+# provider block
+provider "github" {
+  token = var.github_token
+}
+
+resource "github_repository" "production-repo" {
+  name = "prod-repo"
+  description = "Repo for our production app"
+  private = true
+}
+
+>> terraform fmtBest Practices HCL
+
+HCL Best Practices
+Files Extensions: .tf .tfvars
+Formatting: Correctly formatting files improves readability and maintainability.
+Organization: Organize functionality within files
+Commenting and Documentation: Include comments and README.md files to provide context and instructors
+Avoid Hardcoding: Use variables for values that may change
+
+Core Components
+ - Terraform Core # CLI tool that provisions and manages infrastructure resources as defined in Terraform configuration files
+ - Providers # Extends the functionality of Terraform for specific platforms, such as public cloud providers, SaaS offerings, etc...
+ - Infrastructure # Infrastructure components or services that are managed by Terraform (virtual machines, dns, records, etc...)
+ - State  # How Terraform maps the desired configuration with real-world resources on the target platform
+ - Modules # Reusable and sharable blocks of code that can be ccalled over and over again
+
+Terraform Editions
+Terraform Community --o Command-Line Based
+HCP Terraform --o SaaS Platform
+Terraform Enterprise --o Self-Hosted & Manage
+
+Declarative vs Imperative
+
+

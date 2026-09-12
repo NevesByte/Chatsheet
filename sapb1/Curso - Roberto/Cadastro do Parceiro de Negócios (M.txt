@@ -1,0 +1,37 @@
+Cadastro do Parceiro de Negócios (Mater Data - Dados Mestre) - Parte 1
+ - Parceiro de Negócios / PN / Business Partner / BP
+	=> Cliente: CNPJ/CPF | Vendido
+	=> Fornecedor: CNPJ/CPF | Compra
+	=> Cliente Potencial - Leads | Vender
+ - Item
+
+=> CRM/Cadastro do parceiro de negocio
+CRTL + CLIQUE NO CAMPO == RENOMEAR O LABEL DO CAMPO
+* Para ver todos os registros [CLIENTE/FORNECEDOR/LEADS/TODOS]
+* Rio do Sul => filtro do valor contendo [ALGO] + Rio do Sul
+Use o campo procurar para achar um dado valor
+Duplo clique na coluna para ordenar os registros
+
+=> Estoque/Cadastro do Item
+"Item é tudo aquilo que você pode estocar, vender, compra"
+Item de estoque = o item deve ser armazenado em um estoque
+Item de venda = o item tem por característica ter sido vendido
+Item de compra = o item tem por característica ter sido comprado
+Item de ativo fixo = bens para ser usado
+Origem do produto  = Importado / Nacional
+
+---------------(CST - Código da Situação Tributária)------------
+=> Administração/Definição/Estoque/Grupos de itens
+Grupo do Item
+Um grupo de itens dentro do SAP, onde nós colocaremos um item nesse grupo
+[Material de Escritório]
+   [Caneta], [Impressora], ...
+
+=> Administração/Definição/Estoque/Características do Item
+Lista de características que descrevem o estado/situação do item
+
+
+
+
+
+

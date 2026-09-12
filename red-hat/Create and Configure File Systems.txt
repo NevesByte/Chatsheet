@@ -1,0 +1,170 @@
+Create and Configure File Systems
+-----------------------------
+
+Criando Sistemas de Arquivos # Nesta etapa você formata uma partição criando um sistema de arquivos para que ela possa armazenar dados
+>> sudo mkfs.xfs /dev/sdb1 # Formata a partição /dev/sdb1 utilizando o sistema de arquivos XFS
+>> sudo mkfs.ext4 /dev/sbd1 # Formata a partição /dev/sdb1 utilizadnop o sistema de arquivops EXT4
+
+Consultando a Documentação # Os manuais mostram as opções e parâmetros disponíveis para cada ferramenta
+>> man mkfs.ext4  # Abre o manual do comando mkfs.ext4
+>> man mkfs.xfs # Abre o manual do comando mkfs.xfs
+
+Definindo Labels # As labels são nomes atribuídos aos sistemas de arquivos para facilitar sua identificação
+>> sudo mkfs.xfs -L "label" /dev/sdb1 # Cria um sistema de arquivos XFS atribuindo a label informada
+>> sudo mkfs.ext4 -L "label" /dev/sdb2 # Cria um sistema de arquivos EXT4 atribuindo a label informada
+
+Configurando Inodes no EXT4 # No EXT4 é possível definir a quantidade ou densidade de inodes durante a criação do sistem de arquivos 
+sudo mkfs.ext4 -i 512 -L "label" /dev/sbd1 # Cria um EXT4 definindo um inode a cada 512 bytes e atribuindo uma label
+
+Ferramentas do XFS # O XFS possui ferramentas específicas para consultar e modificar informações do sistema de arquivos
+>> xfs + TAB + TAB
+>> sudo xfs_admin -l /dev/sdb1 # Exibe a label atual do sistema de arquivo XFS
+>> sudo xfs_admin -L "label" /dev/sdb1 # Altera a label do sistema de arquivos XFS para outra label
+
+Ferramentas do EXT4 # O tune2fs permite visualizar e alterar diversas configurações de sistemas de arquivos EXT2, EXT3, e EXT4
+>> sudo tune2fs -l /dev/sdb2 # Exibe informações detalhadas do sistema de arquivos EXT4
+>> sudo tune2fs -L "label" /dev/sdb2
+
+
+XFS: Sistema de arquivos de alto desempenho, recomendado para grandes volumes de dados.
+EXT4: Sistema de arquivos amplamente utilizado, EQUILIBRIO e abrange muitas funcionalidades
+
+Create, mount, unmount, and use vfat file systems
+-----------------------------
+O VFAT é um sistema de arquivos compatível com Linux, Windows e diversos dispositivos, sendo amplamente utilizado em pendrives, cartões SD e partições EFI
+
+Criação, Montagem e Utilização em Sistemas de Arquivos VFAT # Antes de criar um sistema de arquivos VFAT, é necessário criar uma partição onde ele será armazenado
+>> sudo fdisk /dev/vdb # Abre o utilitário fdisk para cirar ou modificar partições no disco /dev/vdb
+
+Criando um Sistema de Arquivos VFAT # Após criar a partição, ela deve ser formatada com o sistema de arquivos VFAT
+>> sudo mkfs.vfat /dev/vdb1 # Formata a partição /dev/vdb1 utilizando o sistema de arquivos VFAT 
+>> sudo mkfs.vfat -F 32 /dev/vdb1 # Formata a partição /dev/vdb1 utilizando o formato FAT32
+/*
+-F 12 // FAT12
+-F 16 // FAT 16
+-F 32 // FAT 32
+*/
+
+Criando um Ponto de Montagem # Um diretório deve ser criado para servir como ponto de acesso ao sistema de arquivos
+>> sudo mkdir /myvfat
+
+Montando o Sistema de Arquivos # A montagem conecta a partição ao diretório criado, permitindo acessar seus arquivos
+>> sudo mount /dev/vdb1 /myvfat/ # Monta a partição VFAT no diretório /myvfat
+
+Configurando Montagem Automática # O arquivo /etc/fstab permite que a partição seja montada automaticamente durante a inicialização do sistema
+>> sudo vi /etc/fstab # Abre o arquivo de configuração das montagens automáticas
+-------------------------------------------------
+| /dev/vdb1   /myvfat   vfat   defaults   0   0 |
+-------------------------------------------------
+
+Desmontando o Sisterma de Arquivos # Antes de remover um dispositivo ou encerrar seu uso, ele deve ser desmontado corretamente
+>> sudo umount /myvfat/
+
+Configure Systems to Mount File System At or During Boot
+-----------------------------
+O arquivo /etc/fstab permite configurar sistemas de arquiuvos para serem montados automaticamente durante a inicialização do Linux
+
+Montando um Sistema de Arquivos Manualmente # Antes de configurar a montagem automática, é comum testar se a partição pode ser montada corretamente
+>> ls /mnt/ # Lista o conteúdo atual do diretório /mnt
+>> sudo mount /dev/vdb1 /mnt/ # Monta a partição /dev/vdb1 no diretório /mnt
+>> sudo touch /mnt/testfile # Cria um arquivo de teste para verificar se a partição está gravável
+>> ls -l /mnt/ # Lista detalhadamente o conteúdo do diretório montado
+>> lsblk # Exibe os discos, partições e seus respectivos pontos de montagem
+>> sudo umount /mnt/ # Desmonta a partição montada em /mnt/
+
+Criando um Novo Ponto de Montagem # Um diretório deve existir para servir como ponto de montagem permanente da partição
+>> sudo mkdir /mybackups/ # Cria o diretório que será utilizado como ponto de montagem permanente
+>> sudo vi /etc/fstab # O arquivo /etc/fstab define quais sistemas de arquivos serão montados automaticamente durante o boot
+EX:. /dev/vdb1   /mybackups   xfs   defaults   0   0
+     ---------   ----------   ---   --------   -   -
+	||	     ||	      ||       ||      ||  ||=> Não verifica o sistema de arquivos com fsck durante o boot.
+	||	     ||	      ||       ||      ||=> Não utiliza o utilitário dump para backup.
+        ||	     ||	      ||       ||=> Opções padrão de montagem
+	||	     ||	      ||=> Tipo do sistema de arquivos
+	||           ||=> Diretório onde será montado
+	||=> Dispositivo que será montado
+
+Configuração de Compressão de Disco
+O VDO (Virtual Data Optimizer) reduz o espaço físico em disco por meio de compressão, deduplicação e eliminação de blocos vazios, permitindo armazenar mais dados utilizando menos espaço
+
+Instalando e Iniciando o VDO # Nesta etapa, o software VDO é instalado e seu serviço é iniciado para permitir a criação de dispositivos otimizados
+>> sudo yum install vdo # Instala o pacote responsável pelo gerenciamento do VDO //sudo yum install vdo
+>> sudo systemctl enable --now vdo.service # Habilita e inicia o serviço VDO automaticamente //sudo systemctl enable --now vdo.service
+>> sudo systemctl status vdo.service # Exibe o status atual do serviço VDO //sudo systemctl status vdo.service
+
+Criando um Dispositivo VDO # Nesta etapa é criado um dispositivo lógico # Nesta etapa é criado um dispositivo lógico VDO que utilizará compressão e deduplicação sobre um disco físico
+>> sudo vdo create --name=vdo_storage --device=/dev/vdb --vdoLogicalSize=10G # --vdoLogicalSize É o tamanho lógico apresentado ao sistema podendo ser maior que o espaço físico graças à compressão e deduplicação # Cria um dispositivo VDO chamado "vdo_storage" utilizando /dev/vdb e apresentando 10 GB de espaço lógico.
+
+Consultando Estatísticas do VDO # Após criar o dispositivo, é possível visualizar estatísticas de utilização e economia de espaço
+>> sudo vdostats --human-readable # Exibe estatísticas do VDO em formato legível para humanos 
+
+Criando o Sistema de Arquivos # O dispositivo VDO deve ser formatado antes de ser utilizado para armazenar arquivos
+>> sudo mkfs.xfs -K /dev/mapper/vdo_storage # Cria um sistema de arquivos XFS sem descartar blocos durante a formatação
+// -K => Impede que o comando descarte (discard/TRIM) os blocos durante a criação do sistema de arquivos.
+
+Aguardando o Udev # O sistema aguarda a criação dos dispositivos antes de prosseguir
+>> sudo udevadm settle # Aguarda até que todas as operações pendentes do udev sejam concluídas
+
+Criando o Ponto de Montagem
+>> sudo mkdir /mnt/myvdo # Cria o diretório que será utilizado como ponto de montagem.
+
+Configurando a Montagem Automática # O arquivo /etc/fstab é configurado para montar automaticamente o dispositivo VD durante boot 
+>> sudo vi /etc/fstab # Abre ao arquivo responsável pelas montagem automáticas
+/dev/mapper/vdo_storage /mnt/myvdo xfs _netdev,x-systemd.device-timeout=0,x-systemd.requires=vdo.service 0 0
+
+Montando e Verificando # Após configurar o fstab, o sistema de arquivos é montado e seu espaço é verificado
+>> sudo mount -a # Monta todos os sistemas de arquivos definidos no /etc/fstab.
+>> df -h /mnt/myvdo # Exibe o espaço disponível no ponto de montagem
+
+Gerando Dados para Testar Compressão # São criados arquivos para observar o funcionamento da compressão e deduplicação do VDO
+>> head -c 50MB /dev/urandom > mydata.txt # Gera um arquivo de aproximadamente 50 MB contendo dados aleatórios.
+>> mkdir /mnt/myvdo/dir{1..10} # Cria dez diretórios para armazenar os arquivos de teste
+>> for i in $(seq 1 10); do sudo cp /home/aaron/mydata.txt /mnt/myvdo/dir$i; done # Copia o mesmo arquivo para os dez diretórios criados.
+>> sudo vdostats --human-readable # Exibe novamente as estatísticas para verificar a economia de espaço.
+
+Criando um VDO sobre LVM # O VDO também pode ser criado como um Logical Volume dentro do LVM.
+>> sudo pvcreate /dev/vdb # Inicializa /dev/vdb como Physical Volume
+>> sudo vgcreate vdo_volume /dev/vdb # Cria um Volume Group chamado vdo_volume.
+>> sudo lvcreate --type vdo -L 100%FREE -V 10G --name vdo_storage vdo_volume # Cria um Logical Volume VDO utilizando todo o espaço disponível e apresentando 10 GB lógicos.
+sudo pvcreate /dev/<vol1>
+sudo vgcreate <volume-name> /dev/<vol1>
+sudo lvcreate --name <name> --type vdo -L 100%FREE -V 10G
+
+Formatando o Logical Volume # Após criar o Logical Volume VDO, ele deve receber um sistema de arquivos.
+>> sudo mkfs.xfs -K /dev/vdo_volume/vdo_storage # Formata o Logical Volume VDO com XFS.
+>> sudo mkfs.ext4 -E nodiscard /dev/vdo_volume/vdo_storage # Formata o Logical Volume VDO com EXT4 desabilitando o descarte inicial de blocos.
+
+Montando o VDO LVM
+>> sudo mkdir /mnt/myvdo # Cria o diretório de montagem.
+>> sudo vi /etc/fstab # Configura a montagem automática.
+>> sudo mount -a # Monta todos os sistemas configurados.
+>> df -h /mnt/myvdo # Exibe a utilização do dispositivo montado.
+
+sudo yum install vdo
+sudo systemctl enable --now vdo.service
+sudo systemctl status vdo.service
+sudo vdocreate --name=vdo-name --device=/dev/d01 --vdoLogicalSize=10G
+sudo mkfs.xfs -K /dev/mapper/<vdo-name>
+sudo udevam settle
+sudo mkdir /mnt/<volume-name>
+sudo vi /etc/fstab/
+   /dev/mapper/<volume-name>	/dev/<vol1>	xfs	_netdev,x-systemd.device-timeout=0, x-systemd.requires=vdo.service 0 0
+sudo mount -a
+sudo df -h /mnt/mount
+sudo mkfs.ext4 -E nodiscard /dev/vdo_volume/vdo_storage
+sudo mkfs.xfs -K /dev/vdo_volume/vdo_storage
+
+VDO (Virtual Data Optimizer)
+ - Tecnologia que reduz o consumo de armazenamento físico utilizando compressão, deduplicação e eliminação de blocos vazios.
+
+Deduplicação
+ - Armazena apenas uma cópia de blocos de dados idênticos, economizando espaço em disco.
+
+Compressão
+ - Reduz o tamanho físico dos dados antes de gravá-los no disco.
+
+Zero-Block Elimination
+ - Evita armazenar blocos compostos apenas por zeros, economizando espaço físico.
+
+Espaço Lógico
+ - É o tamanho apresentado ao sistema operacional, podendo ser maior que o espaço físico disponível graças às otimizações do VDO.

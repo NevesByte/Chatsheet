@@ -1,0 +1,164 @@
+Processos de Compras
+
+Fluxo do Processo
+[Solicitação de compras] // Documento criado por um colaborador para solicitar a compra de produtos ou serviços
+	||
+[Cotação de compra (1)] // Documento utilizado para solicitar propostas de preço aos fornecedores
+	||
+[Pedido de compras] // Documento que oficializa a compra junto ao fornecedor
+ 	||
+[Recebimento (1)] // Registra a entrada física dos produtos no estoque
+ 	||
+[Nota Fiscal Entrada (1)] // Registra fiscalmente a compra e gera os lançamentos contábeis
+ 	||
+[Financeiro] // Responsável pelo pagamento das obrigações com o fornecedor
+
+Lista de Itens em Aberto
+/Compras/Relatório de compras/Lista de itens em aberto
+Exibe os documentos de compra que ainda não foram concluídos
+
+Documento em aberto
+Documento que ainda possui saldo pendente de entrega ou faturamento
+[Documento em aberto]: $OPÇÃO(Pedido de compra)
+"Caso o pedido de compra não seja mais realizado ele deve ser fechado"
+_________________________________________________________________________________________________
+|------------------------------------------------------------------------------------------------|
+| Compras/Solicitação de Compras/								 |
+|------------------------------------------------------------------------------------------------|
+|__(Aba: Conteúdo)_______________________________________________________________________________|
+|												 |
+| Solicitante => Quem está requisitando								 |
+| [x/-] Enviar email quando PC (Pedido de compra) ou Recebimento de mercadoria [SEU EMAIL]	 |
+| [Data Necessária] <==> [Data de envio do Fornecedor]						 |
+| [x/-] Dividir o pedido de compras //Permite gerar vários pedidos a partir da mesma solicitação |
+|												 |
+| { Tipo de item/serviço } ==> define se o pedido de compra está vinculado a um item ou serviço  |
+|												 |
+|__(Aba: Anexo)__________________________________________________________________________________|
+|												 |
+| [Procurar >] // busque por um arquivo e anexe-o ao pedido de compra				 |
+|________________________________________________________________________________________________|
+
+No documento de Solicitação de Compras EM ABERTO vá em Copiar para > Oferta de compra (Cotação de Compra (Próximo documento do processo))
+[Fornecedor] => Empresa que enviará a proposta comercial
+[Num da cotação] => Identifica a oferta enviada pelo Fornecedor
+[Num do grupo] => Agrupa todas as cotações originadas da mesma solicitação de compra
+
+Relatório de Comparação de Ofertas
+/Compras/Relatório de Compras/Relatório de Comparação de Ofertas de compras
+Comparação das ofertas de compra, selecionando o número do grupo [Num do grupo]
+[x/-] Agrupar por fornecedor // Organiza as ofertas por fornecedor
+[x/-] Agrupar por item // Organiza as ofertas por produto
+[x/-] Agrupar por Num de oferta de compra // Organiza as ofertas pelo documento de cotação.
+"Com o contrl selecionar as dadas ofertas e clicar em 'Criar pedido' e feche o status" 
+:) mande o email para o fornecedor
+
+... Após o recebimento retorne ao pedido de compra e copie para Recebimento de mercadoria
+Mudar a quantidade (Recebimento parcial)
+
+=> Entrada dos produtos no ESTOQUE ! ALIMENTA O ESTOQUE
+=> Lançamento na contabilidade ! O ativo da sua empresa aumenta
+=> Cadastro do item
+	|=> Em estoque: O que está no estoque
+	|=> Confirmado: Tudo o que está previsto para sair do estoque
+	|=> Pedido: Previsão de entrada 
+	|=> Disponível: Em estoque - Confirmado + Pedido
+
+... Após a criação do documento de Recebimento de mercadoria retorne para o pedido de compra
+[Copiar para >] Nota Fiscal de Entrada
+[Nota Fiscal] + [Imposto] + [Modelo Fiscal]
+=> Entrada dos produtos no ESTOQUE ! ALIMENTA O ESTOQUE
+=> Lançamento na contabilidade ! O ativo da sua empresa aumenta e Contas a PAGAR
+
+Ao cancelar uma nota de entrada, o cancelamento vai retornar todo o processo que a nota de entrada faria
+=> Entrada dos produtos no ESTOQUE ! ALIMENTA O ESTOQUE
+=> Lançamento na contabilidade ! O ativo da sua empresa aumenta
+=> pedido de compras fica em aberto (REABRI !)
+
+Adiantamento a Fonecedores
+"Pagamento antecipado realizado ao fornecedor"
+
+[Pedido de compras]
+	||
+[Fatura de adiantamento para fornecedor (Pedido de adiantamento)]
+	||
+[Contas a pagar]
+
+___(PARTE 1)__
+--(Pedido de Compras)--
+[Copiar para >] //Fatura de adiantamento para fornecedor (Novo Documento)
+[Adiantamento] [Num %] [%]
+//ATENÇÃO: NADA FOI PAGO, ESSE DOCUMENTO VAI PARA O DEPARTAMENTO FINANCEIRO DA EMPRESA PARA AI SIM SER PAGO
+//Prestar atenção nas informações do fornecedor
+--------------------------------------
+/Banco/Contas a pagar/Contas a pagar/
+[Código]:[Código Fornecedor]
+[Nome]:[Nome Fornecedor]
+--------------------------------------
+//No grid de contas a pagar
+NE => Nota de entrada
+AT => Adiantamento
+--------------------------------------
+Selecione a conta a pagar e clique no saquinho de dinheiro
+=> Selecione o meio de pagamento
+-----------------------------------------------------------------
+|Cheque|Transferência bancária|Cartão de crédito|Dinheiro|Boleto|
+-----------------------------------------------------------------
+=> O valor que será pago usando um meio de pagamento
+	=> CRTL + B == VALOR INTEIRO selecionado previamente
+--------------------------------------
+__(PARTE 2)__
+[Pedido de compras]====================================||
+	||					       || //MOSTRAR O ADIANTAMENTO NA NOTA FISCAL DE ENTRADA DO FORNECEDOR
+        ||					       ||
+[Fatura de adiantamento para fornecedor]==[Nota Fiscal Entrada]====[Contas a pagar]
+--------------------------------------
+
+Cancelamento de Documentos em Compras
+Em aberto => Modificações são validas
+EX:. Nota de Entrada
+	=> Devolução da nota de entrada: Estorno na contabilidade E estoque
+		=> Serve como uma nota de SAÍDA, visando dialogar com todo o processo governamental (NOTA DE REMESSA)
+	=> Nota Fiscal de Entrada de Cancelamento: Estorno na contabilidade E estoque
+		=> Erros do USUÁRIO !
+
+Assistente de criação de ofertas de compras 
+Automatiza a criação de cotações para diversos fornecedores.
+Compras/Assistente de criação de ofertas de compras/
+
+Cadastro de itens
+ |=> Dados de compra // Define o fornecedor padrão para compra do item.
+	|=> Fornecedor preferencial
+	+ botão direito = criar oferta de compra (fornecedores preferenciais selecionados)
+		=> COM BASE EM ITEMS
+		=> COM BASE EM SOLICITAÇÕES DE COMPRA
+
+Nota Fiscal de Entrada
+ - Gratuito: Insenta o valor de dívida da empresa (BÔNUS)
+ - Depósito de ED (Depósito de Expedição Direta): Não deve afetar o estoque (REVENDA)
+ - Só imposto: Só tem imposto (COMPLEMENTO DE IMPOSTO)
+
+Número de Série
+Identifica individualmente cada unidade de um produto.
+ - Recurso do SAP Business One que permite identificar de forma única e exclusiva os produtos que são comprados
+ - CRTL + TAB em quantidades // Abre rapidamente a tela de gerenciamento dos números de série.
+ - Número de Série do fabricante
+ - Meu número de série
+ - Número do lote
+
+Administração/Inicialização do Sistema/Configurações Gerais
+ |= Estoque
+	|= Número de série único por 
+		|=(Números de série, Número de série fabricante, Número do lote)=|
+
+Unidade de medidas de Compras
+ - Cadastro do item
+   --(Dados de Compra)--
+    	|- Nome da UM de Compras: UND | CX // Define a unidade utilizada para comprar o item (ex.: UND, CX).
+    	|- Quantidade por unidade de venda: 1 | 25 // Define quantas unidades básicas existem em cada unidade comprada.
+
+Dicas de Cadastros de Itens
+	|=> Lista de preços // Armazena os preços utilizados nas compras e vendas.
+		|=> Víncular com parceiros de negócio (Fornecedores) // Associa listas de preços aos fornecedores para aplicação automática nas compras.
+
+ 

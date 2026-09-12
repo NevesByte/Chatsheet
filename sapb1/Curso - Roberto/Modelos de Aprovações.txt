@@ -1,0 +1,36 @@
+Modelos de Aprovações
+Permite criar fluxos de aprovação para que determinados documentos sejam autorizados antes de serem processados
+
+Ativar o Processo de Autorização
+Administração/Inicialização do Sistema/Configurações Gerais/PN/
+=> Ativar o processo de autorização [- / X]
+     - Habilita o uso de workflows de aprovação em todo o SAP Business One
+
+Modelo de Autorização
+Administração/Processo de Autorização/Modelos de autorização
+ - Nome do Workflow // Define o nome que identifica o fluxo de aprovação
+ - Descrição // Descreve o objetivo ou a finalidade do workflow
+
+--(Autor)-----------------------------------
+Se tal pessoa criar um documento, deve aprovar
+--------------------------------------------
+
+--(Documentos)------------------------------
+Aprovar qual documentos ? Pedido de compra ?
+--------------------------------------------
+
+--(Etapas)----------------------------------
+Aprovadores ? Quem vai aprovar, quantas etapas ?
+--------------------------------------------
+
+--(Condições)----------------------------------
+Quando acontecer o seguinte ? //Customização
+Sempre ? //Sempre
+--------------------------------------------
+
+Etapas de Autorização
+Administração/Processo de Autorização/Etapas de autorização
+ - Nome da Etapa // Identifica uma etapa específica do processo de aprovação
+ - Autorizadores // Define quais usuários podem aprovar aquela etapa
+ - Número necessário de autorizações // Define quantas aprovações são exigidas para concluir a etapa
+ - Número necessário de rejeições // Define quantas rejeições encerram a etapa com resultado negativo

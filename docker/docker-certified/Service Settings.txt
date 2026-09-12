@@ -1,0 +1,49 @@
+Docker Service Configurations
+
+dockerd --debug 
+Inicia o daemon do Docker em modo depuração
+
+systemctl start docker
+Manda o systemd iniciar o serviço Docker
+sudo systemctl {start/restart/stop/status/enable/disable} docker 
+
+dockerd --debug \ 
+	--host=tcp://192.168.1.10:2375
+Inicia o daemon em uma porta insegura (2375) via TCP, sem criptografia
+
+export DOCKER_HOST="tcp://192.168.1.10:2375"
+Define a variável de ambiente para que o cliente Dokcer saiba onde se conectar
+
+dockerd --debug
+Troubleshoot or capture real-time logs by launching dockerd interactively.
+
+Server
+dockerd \ 
+   --host=tcp://192.168.1.10:2376 \ 
+   --tls=true \ 
+   --tlscert=/var/docker/server.pem \ 
+   --tlskey=/var/docker/serverkey.pem
+
+Client
+dockerd \
+  --host=unix:///var/run/docker.sock \
+  --host=tcp://192.168.1.10:2376 \
+  --tls=true \
+  --tlscert=/var/docker/server.pem \
+  --tlskey=/var/docker/serverkey.pem
+
+Daemon Configuration File
+Arquivo JSON /etc/docker/daemon.json onde você pode definir essas opções de forma persistente
+
+Server:
+
+{
+    "debug": true,
+    "hosts": ["tcp://192.168.1.10:2376"],
+    "tls": true,
+    "tlscert": "/var/docker/server.pem",
+    "tlskey": "/var/docker/serverkey.pem"
+}
+
+Stream Docker Events
+docker system events --since 60m

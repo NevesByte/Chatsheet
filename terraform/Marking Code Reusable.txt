@@ -1,0 +1,101 @@
+Marking Code Reusable
+
+Using Built-in Functions to Standardize Code
+ - Built-In Functions # Simplify infrastructure code by provisioning built-in helpers to manipulate strings, number, lists, and more
+   - Reduce repetitive tasks
+   - Simplifies logic
+   - Ensures consistent patterns in deployments
+ - Mastring core functions creates more maintainable, reliable, and readable Terraformconfigurations.
+
+Core Terraform Functions
+ - Numeric Functions (mix & max)
+   - Quickly evaluate numeric values
+     - Dynamic Resource Allocation
+        max(10, 4, 7) => 10
+	min(10, 4, 7) => 4
+     - Automated Calculations
+
+ - String Functions (join & split)
+   - Concatenate or encode data for resource names, user data, etc
+     - Manipulate and transform textual data
+       join("-". ["prod", "web", "us-west-1"]) => prod-web-us-west-1
+       upper("example") => EXAMPLE
+       lower("HELLO") => hello
+       replace("123-abc", "abc", "xyz") => 123-xyz
+       
+ - Type Conversions (toset, tolist, tomap, tostring)
+   - Ensure consistent data structures across your configuration and avoid type mismatch issues
+     - Convert collections inot lists, sets, maps, or string
+       toset(["1a", "1a", "1b"])
+
+ - Netowrk Functions
+   - Specialized functions to work with IP addresses and subnets
+     - Automate CIDR Calculations: Build subnet blocks and host addresses seamlessly.
+     - cidrsubnet("10.0.0.0/16", 3, 0)
+ 
+General Syntax for Terraform Built-In Functions
+     - Syntax: function_name(argument1, argument2, ...)
+
+
+Enhacing Code with Dynamic Values
+ - Combining Variables and Data Sources Can Create More Flexible Code # Dynamic code doesn´t use static values - it uses interpolation, meta-arguments functions, local values, and other methods to adapt to changing needs
+
+Using Locals to Avoid Code Duplication
+ - Named values that you can reference in other parts of your Terraform code
+   - Most often referred to as "locals" think of locals like short-term memory for your Terraform code
+   - They centralize and store values you use often, like names, enviroments, or shared tags
+   - Local values can be helpful to avoid repeating the same values or expressions multiple times in a configuration
+
+locals {
+  enviroment = "dev"
+  prefix = "myorg"
+}
+
+// To use ${local.enviroment} or ${local.prefix}
+
+ - When Should I Use Local Values ?
+  - When you need to combine variables or data sources to create dynamic values, locals help keep your code readable and consistent
+  - If the same appears multiple times (lik e aprefiz, environment name, or common tag), define it once in locals instead of repeating it across multiple resources
+  - Instead of embedding lengthy calculations or conditions directly in resource definitions, you can compute them in locals first and reference them where needed
+
+Using the count Meta-Argument
+ - count Meta-Argument
+  - Specify a number of instances for a resource
+   - Allows Terraform to create multiple identical resources using a single block
+   - Assigns an index (starts at 0) to reference each instance
+   - Use count to create resources that are identical but need to be repeated or when a variable controls the number of resources
+   - Reference the resource using (<type>.<name>[index])
+
+variable "vm_count" {
+  type = number
+  default = 3
+}
+
+resource "azurerm_virtual_machine" "example" {
+  count = var.vm_count
+  name = "vm-${count.index}"
+}
+
+//To access one of them, use: azurerm_virtual_machine.example[0]
+
+Using the for_each Meta-argument # A More Flexible Way to Manage Multiple Resources
+ - Creates Multiple Resources # Pulls in values froma map or set rather than a fixed number
+ - Resources Get a Unique Key # Rather than an index, each resource gets a unique key as a reference, making it more stable than count
+ - Ideal for Managing Unique Configurations # Use it when resources need different names, tags, or settings
+
+variable "vms" {
+  type = map(string)
+  default = {
+    "vm1" = "Standard_D2s_v3"
+    "vm2" = "Standard_D4s_v3"
+    "vm3" = "Standard_B2ms"
+  }
+}
+
+resource "azurerm_virtual_machine" "example" {
+  for_each = var.vms
+  name = each.key
+  size = each.value
+}
+
+//To access one of them, use: azurerm_virtual_machine.example["vm1"]

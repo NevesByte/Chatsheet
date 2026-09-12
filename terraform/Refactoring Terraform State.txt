@@ -1,0 +1,42 @@
+Refactoring Terraform State
+
+State Refactoring
+Reorganizing how Terraform tracks your infrastructure without changing the infrastructure itself
+ - Use configurations blocks (moved, removed, import)
+ - Version-controlled alongside your infrastructure
+ - Part of the standard plan/apply workflow
+
+Moved block
+moved {
+   from = azurerm_subnet.subnet1
+   to = azurerm_subnet.prod_private
+}
+ - Purpose: Rename or relocate resources in state
+ - When to Use: Refactoring code structure, renaming resources
+
+
+Removed block
+removed {
+   from = aws_instance.production_db
+
+   lifecycle {
+      destroy = true
+   }
+}
+ - Purpose: Adopt existing infrastructure into Terraform
+ - When to Use: Bringing manually-created resources under management
+
+Import block
+import {
+   to = aws_s3_bucket.terraform_state
+   id = "terraform_state_bucket"
+}
+ - Purpose: Adopt existing infrastructure into Terraform
+ - When to Use: Bringing manually-created resources under management
+
+Moving Resources with the moved Block
+ - The Real-World Scenario
+   - After building our infrastructure, we realize that our naming isn´t clear
+   - Blocks are very similar, but the names aren´t descriptive in relation to our resource
+
+

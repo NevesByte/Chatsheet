@@ -1,0 +1,144 @@
+Kubernetes Concepts - More in depth
+
+Installing a basic Kubernetes Cluster
+>> curl -LO <http>
+>> chmod +x ./kubectl
+>> sudo mv ./kubectl /usr/local/bin/kubectl
+>> kubectl version
+>> curl -Lo minikube <http-minikube> \
+&& chmod +x minikube
+>> sudo install minikube /usr/local/bin/
+>> minikube start --driver=virtualbox
+>> minikube status
+
+Kubernets commands
+>> kubectl get nodes
+>> kubectl create deployment hello-minikube --image=k8s.gcr.io/echoserver:1.10
+>> kubectl get deployments
+>> kubectl expose deployment hello-minikube --type=NodePort --port=8080
+>> kubectl service hello-minikube --url
+
+////////////////////////////////////////////////////////////////
+kubectl get pods
+
+kubectl create deployment <deploy-name> --image=<image>
+kubectl get deployments
+kubectl expose deployment hello-minikube --type=NodePort --port=8080
+minikube service hello-minikube --url
+////////////////////////////////////////////////////////////////
+
+kubectl get pods
+kubectl create deployment <deploy-name> --image <image-name>
+kubectl expose deployment <deploy-name> --type=NodePort --port 8080
+kubectl get deployments
+<cluster-name> service <deploy-name>
+
+Pods
+1 container == 1 pod
+>> kubectl run nginx --image=nginx
+>> kubectl get pods
+>> kubectl get pods -o wide
+>> kubectl describe pod nginx
+
+Replication Controllers and ReplicaSets
+
+--Replication Controller
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: myapp-rc 
+  labels:
+      app: myapp
+      type: front-end
+spec:
+  template:
+
+	metadata:
+	  name: myapp-pod
+	  labels:
+	     app: myapp
+	     type: controller
+	spec:
+	  container:
+	  - name: nginx-container
+	    image: nginx
+replicas: 3
+
+>> kubectl create -f rc-definition.yml
+>> kubectl get replicationcontroller
+>> kubectl get pods
+
+--Replication Replicasets
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+   name: myapp-replicaset
+   labels:
+       app: myapp
+       type: front-end
+spec:
+  template:
+     metadata:
+	   name: myapp-pod
+	   labels:
+	     app: myapp
+	     type: front-end
+     spec:
+	   containers:
+	     - name: nginx-container
+	       image: nginx
+replicas: 3
+selector:
+     matchLabels:
+	type: front-end
+
+>> kubectl create -f replicaset-definition.yml
+>> kubectl get replicaset
+>> kubectl get pods
+>> kubectl apply -f replicaset-definition.yml
+>> kubectl scale --replicas=6 -f replicaset-definition.yml
+>> kubectl scale --replicas=6 replicaset myapp-replicaset
+
+Deployments
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-deployment
+  labels:
+	app: myapp
+	type: front-end
+spec:
+  template:
+        metadata:
+	  name: myapp
+	  labels:
+	     app: myapp
+	     type: front-end
+	spec:
+	  containers:
+	  - name: nginx-container
+	    image: nginx
+  replicas: 3
+  selector:
+      matchLabels:
+	 type: front-end
+
+>> kubectl create -f deployment-definition.yml
+>> kubectl get deployments
+>> kubectl get replicasets
+>> kubectl get pods
+>> kubectl get all
+
+Update and Rollback
+>> kubectl rollout status deployment/myapp-deployment
+>> kubectl rollout history deployment/myapp-deployment
+
+Deployment Strategy
+ - Recreate
+ - Rolling Update
+>> kubectl apply -f deployment-definition
+>> kubectl get replicasets
+>> kubectl undo deployment myapp-deployment
+>> kubectl get replicasets
+
+

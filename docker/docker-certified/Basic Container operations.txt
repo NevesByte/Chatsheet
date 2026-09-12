@@ -1,0 +1,152 @@
+Basic Container operations
+
+
+Docker Objects
+> docker <docker-object> <sub-command> [options] <Arguments/Commands>
+>> docker image ls
+>> docker container ls
+>> docker volume ls
+>> docker network ls
+
+Docker Engine Command
+>> docker <command> <sub-comand> [options] <Arguments/Commands>
+>> docker container run -it ubuntu == docker run -it ubuntu
+>> docker image build . == docker build .
+>> docker container attach ubuntu == docker attach ubuntu
+>> docker container kill ubuntu == docker kill ubuntu
+
+Container Create - Create a new container
+>> docker container create httpd
+>> ls /var/lib/docker <=> stores containers and images
+>> ls /var/lib/docker/container <=> All docker´s ids listed
+>> ls /var/lib/docker/container/{id} <=> All files of that container
+
+Container ls - List the details for container
+>> docker container ls
+>> docker container ls -a //container stoped, created or running will appear here
+>> docker container ls -l //last created container details
+>> docker container ls -q //short running container details´s ids  
+
+Container Start - Start a container
+>> docker container start {id}
+
+Container Run - Create and Start a container
+>> docker container create httpd + >> docker container start {id}
+>> docker container run httpd
+
+"When the container develop its role, it exit immeditaly"
+
+Container Run - Container Name
+>> docker container run -itd --name=webapp ubuntu
+>> docker container rename webapp custom-webapp
+
+Container Run - Escape Sequence
+>> docker container run -it ubuntu 
+>> /*INSIDE CONTAINER*/ [CRTL + p + q] //process continues
+
+Container Exec - Executing Commands
+>> docker container exec {id} hostname
+>> docker container exec -it {id} /bin/bash
+
+Container Inspect
+>> docker container inspect webapp
+
+Container Logs
+>> docker container logs logtest
+>> docker container logs -f logtests
+ 
+Container Stats
+>> docker container stats
+
+Container Top
+>> docker container top webapp
+
+Docker System Events
+>> docker container start web app
+>> docker system events --since 60m
+
+Linux Signals
+>> httpd
+>> kill -SIGSTOP 11663
+>> kill -SIGSTOP $(pgrep httpd) //STOP
+>> kill -SIGCONT $(pgrep httpd) //RESUME
+>> kill -SIGTERM $(pgrep httpd) //TERMINATE
+>> kill -SIGKILL $(pgrep httpd) //TERMINATE --FORCE
+>> kill -9 $(pgrep httpd) //TERMINATE --FORCE
+
+>> docker container run --name web httpd
+>> docker container pause web
+>> docker container unpause web
+>> docker container stop web
+>> docker container kill --signal=9 web
+
+Removing a Container
+>> docker container rm wm
+
+Remove All Container
+>> docker container stop $(docker container ls -q)
+>> docker container rm $(docker container ls -q)
+>> docker container prune
+
+Remove Flag
+>> docker container run --rm ubuntu expr 4  + 5
+
+Container Hostname
+>> docker container run -it --name=webapp ubuntu
+
+Restart Policies
+>> docker container run --restart=NO [image]
+>> docker container run --restart=ON-FAILURE [image]
+>> docker container run --restart=ALWAYS [image]
+>> docker container run --unless-stopped [image]
+
+/etc/docker/daemon
+{
+   "debug": true,
+   "hosts": ["tcp://192.168.1.10:2376"],
+   "tls": true,
+   "certls": "chavepublica.pem",
+   "tlskey": "chaveprivada.pem",
+   "live-restore": true
+}
+
+Container cp - From Hosto to Container
+>> docker container cp /tmp/web.conf webapp:/etc/web.conf
+
+docker container run --name webapp httpd
+docker container cp {local-path} webapp:/tmp/container-folder/arqv.json
+
+Publishing Ports
+>> docker container run -p 5000:8000 mysql
+docker container run -p [cliente-port]:[container-port] <image>
+[container port]:[client port]
+>> docker container run -p 192.168.1.5:8000:5000 [image]
+docker container run -p [IP]:[client-port]:[container-port] <image>
+[ip address]:[container port]:[client port]
+>> docker container run -P [image(I PROVIDE DE PORT)]
+docker container run -P <dockerfile>
+//Use dockerfile of image
+>> docker container run -P --expose=8080 [image]
+docker container run -P --expose=8080 <docker file>
+
+Logging Driver
+-------------------------------------------------
+>> docker container run -d --name=nginx nginx
+>> docker container logs nginx 
+>> docker system info
+[Loggin Driver]
+-------------------------------------------------
+>> cd var/libs/docker/containers ls
+>> cat {id}.json
+-------------------------------------------------
+>> docker system info
+[Plugins (Logs)] <=> AWS
+/etc/docker/daemon.json
+"log-driver": "awslogs"
+
+Live Restore of Containers
+{
+  "live-restore": true
+}
+
+

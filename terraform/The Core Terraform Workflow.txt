@@ -1,0 +1,95 @@
+The Core Terraform Workflow
+[1 - Write] Create or Modify your Terraform Configuration Files (HCL)
+  || // Initialize
+[2 - Plan] Preview your changes before applying them 
+  ||
+[3 - Apply] Implement the changes according to your configurations 
+
+Developing Terraform Configuration
+ - The write stage involves creating one or more configuration files that define your desired state - the end result you want for your infrastructure
+
+Defining Desired State
+ - You describe the infrastructure components and the properties for each. Terraform ensures that the "real-world" infrastructure matches this state.
+
+Terraform init
+It prepares the enviroment to run other Terraform commands. Downloads the required providers (AWS, Azure, GCP) and modules used in the Terraform configuration
+
+"Every time you run terraform init, Terraform creates or updates a file called .terraform.lock.hcl in your working directory"
+	- Purpose: Locks dependencies versions for consistency across your enviroments
+	- File Name and Location: The name is .terraform.lock.hcl and it´s stored in your working directory
+	- Best Practices: Commit to Version Control and Managed Automatically by Terraform.
+>> terraform init
+Working Directory
+ |- .terraform
+	|- providers # sotres cached versions of the configurations´s providers
+	|- modules # downloaded versions of any referenced modules
+
+Terraform plan
+terraform-plan generates an execution plan showing the changes that Terrafomr will make to the 'real-world' resources in order to match the desired state configuration
+>> terraform plan
++ create
+~ update in-place
+- destroy
+-/+ destroy and then create replacement
+|-------------------
+| Refresh State // Everything is updated
+|-------------------
+| Create new resource // When new resources are  created
+|------------------- 
+| Replaced // When you remove (-) and put it again (+)
+|-------------------
+| Overall plan // Provide a general status about what will be added and removed
+|-------------------
+| Destroy // If it is not in code, it is deleted automatically
+|-------------------
+| Modify // In place update (~)
+|-------------------
+
+Saving a Plan # Guaranteeing Execution for Review and Approval workflows
+ - Review & Approval Workflows: Save plan, have it reviewed, then apply later with confidence
+ - How to save one ?
+	>> terraform plan -out=myplan.tfplan
+ - How to Apply a Saved Plan
+	>> terraform apply myplan.tfplan
+
+Resource Graph # Terraform automatically builds a dependency graph from your configuration to determine the order in which to create, update, or destroy resources
+ - Resource order in your .tf files doesn´t matter
+ - Resource graph is how Terraform achieves parallel execution
+	- Process nodes as soon as their dependencies are satisfied. Non-dependent resources are created/modified simultaneously
+	- By default, Terraform manages 10 operations in parallelbut can be modified using the -parallelism flag (terraform apply -parallelism=5)
+ - Foundation for understanding resource dependencies
+	- The graph is buil from resource references: When one resource refers to another´s attributes, Terraform automatically creates a dependency
+	- If you are running into API rate limiting, or for debugging/troubleshooting purposes. Most users never need to change this setting.
+ - Dependencies
+    - Two types of dependencies:
+	- Implicit Dependencies (automatic): a reference to another resource that Terraform already knows about.
+	- Explicit Dependencies (Manual): Used when there is a dependency that Terraform can´t automatically
+detect from resource references alone. Use depends_on for create an explicit dependency
+
+Terraform Apply # It takes your configuration and creates the resources as defined in your configuration. This is where Terraform makes changes to your configuration. This is where Terraform makes changes to your infrastructure.
+ - terraform apply prompt whether you want to proceed with proposed changes
+ - Understanding Apply Operations # Understanding what happens behind the scenes when Terraform modifies your infrastructure
+    - State Locking: Terraform locks the state file during apply to prevent concurrent modifications
+    - State Updates: State file is updated after each resource is sucessfully created/modified/destroyed
+    - No Automatic Rollback: If a resource fails during apply. Terraform does not rollback previous successful changes.
+    - Respects Dependencies: Commit to Version Control and Managed Automatically by Terraform
+>> terraform apply
+Confirm (Y/N): __
+>> terraform apply myplan.tfplan //Saved plan
+>> terraform apply -auto-approve (Skips confirmation prompt - use carefully)
+
+Terraform Destroy # Terminates resources managed by Terraform in the current workspace or working directory
+  - Using the Destroy Command: Explicitly detroys all infrastructure being managed by Terraform. This operation does prompt for confirmation before proceeding. Shows destruction plan first
+  - Removing Individual Resources from your Configuration: Delete resources blocks from your .tf files and then run terraform apply Terraform detects removed resources and destroys the real-world resource.
+  - State File Updates: Once a resource is destroyed, Terraform removes it from the state file as well since it is no longer being managed
+  - Destroying Resources: The default 'terraform destroy' command will destroy all resources being managing by Terraform
+  - Destroying a Single Resource: They can target specific resources, if needed using the destroy command: 
+	>> terraform destroy -target=<resource-name>
+
+Terraform Validate # The terraform validate command checks your Terraform configuration files for syntax errors and ensures they are structurally valid. It does not check whether the configuration will successfully deploy but ensures your code is properly written and references resources and variables correctly
+
+>> terraform init # Initialize
+>> terraform validate # Validate
+>> terraform plan # Plan
+>> terraform apply # Apply
+>> terraform destory # Destroy

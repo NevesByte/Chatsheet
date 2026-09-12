@@ -1,0 +1,257 @@
+Securing Terraform Configuration
+
+Why Secrets in Terraform Are Risky 
+- You are writing Terraform to create an RDS database and it needs a password
+- You might think: "i´ll just put it in a variable and move on"
+- But here´s the reality - that password is about to show up in at least 3 places you might not expect
+
+The Core Problem
+ - Terraform needs secrets to manage infrastructure, but those secrets can be exposed in multiple places
+   - Secrets Stored as Plaintext: API Keys, Passwords, Account Numbers, etc. could end up in files (not good)
+   - Secrets Shared Across Teams: Remote backends make state accessible to multiple people and logs and outputs are captured
+   - Secrets Need Protection at Every Layer: Multiple exposure points means multiple protections are needed. Understangin WHERE secrets appear is the first step
+
+Where Sensitive Data Can End Up
+ - State Files
+   - terraform.tfstate (local or remote)
+   - plaintext JSON with resource attributes
+ - Logs & Console
+   - terraform plan output
+   - Provider error messages
+   - CI/CD build logs
+ - Version Control
+   - Committed .tfvars files
+   - Hardcoded values in .tf file
+   - Git history (permanent)
+ - Plan Files
+   - Saved terraform plan files
+   - Contain proposed changes with values
+   - Often stored in CI/CD artifacts
+
+Protecting Secrets in Your Configurations
+ - Sensitive Variables: Hide Values in Output and Logs
+ - Enviroment Variables: Keep Secrets out of Version Control
+ - External Secret Sources: Don´t Store Secrets in Terraform at all
+
+Hiding Secrets with Sensitive Variables and Outputs
+ - The Problem: Passowrds in Plain Sight
+ - The Solution: Mark Variables as Sensitive
+
+variable "db_passowrd" {
+  description = "Database password"
+  type = string
+  sensitive = true //Here i'm using sensitive
+}
+
+resource "aws_db_instance" "main" {
+  identifier = "mydb"
+  engine = "postgres"
+  instance_class = "db.t3.micro"
+  username = "admin"
+  password = var.db_password
+}
+
+output "database_password" {
+  description = "Database password"
+  value = aws_db_instance.main.password
+  sensitive = true
+	// Regular outputs show their values
+	// Sensitive outputs are hidden
+	// Still accessible programatically
+}
+
+What Sensitive Variables Protect
+ - What It DOES Protext
+   - Hides values in terraform plan output
+   - Hides values in terraform apply output
+   - Prevents values from appearing in logs
+   - Works for variables and outputs
+ - What It DOES NOT Protect
+   - Still stored in state file (plaintext)
+   - Still visible if you open state directly
+   - Still transmitted to providers
+ 'Think of sensitive variables as 'hide from logs' and not 'encrypt the data''
+
+Keeping Secrets Out of Version Control with Enviroment Variables
+ |=//Committing Secrets to Version Control
+ The Solution: Environment Variables
+  >> export TF_VAR_db_password="MyP#ssw0rd!"
+  >> export TF_VAR_api_key="sk-abc123xyz"
+  >> terraform apply
+
+  - Never stored in files [OK]
+  - Never committed to git [OK]
+  - Perfect for CI/CD pipelines [OK]
+  - Works with sensitive = true [OK]
+  - Does NOT keep secrets out of state [NOT]
+
+The Best Practice: Don´t Store Secrets in Terraform
+			
+			//One Source of Truth for Secrets
+			//Reduced Secrets in Terraform State
+			//Centralized Rotation and Access Control
+			//Secrets Manages by Dedicated Tools
+[ Security Platforms ] <===(Retrieve Secrets)=== [ Terraform ] ===(Build Infrastructure)====> [ Cloud Platforms ]
+
+Reading Secrets from AWS Secrets Manager
+
+//Read the secret from AWS Secrets Manager
+data "aws_secretsmanager_secret_version" "db_pass" {
+  secret_id = "production/database/password"
+}
+
+//Use it in your resource
+resource "aws_db_instance" "main" {
+  identifier = "mydb"
+  engine = "postgres"
+  instance_class = "db.t3.micro"
+  username - "admin"
+
+  //Secret is fetched at apply time
+  password = data.aws_secretsmanager_secret_version.db_pass.secret_string
+}
+
+ - Terraform reads the secret when it runs
+ - Password is NOT in your .tf files
+ - Still ends up in state
+ - Uses a provider for the target secrets manager
+'Similar patterns work with Azure Key Vault, GCP Secret Manager, and HashiCorp Vault'
+
+Securing State Files Problem
+ - Terraform state constains complete resource configuration
+ - Includes all sensitive values (passwords, keys, tokens)
+ - Stored as plaintext JSON by default
+ - No file encryption unless you configure it yourself
+
+Configuring Encrypted Remote State
+terraform {
+  backend "s3" {
+    bucket = "terraform-state"
+    key = "prod/network/terraform.tfstate"
+    region = "us-east-1"
+    use_lockfile = true
+    encrypt = true # server-side encryption
+    kms_key_id = "<kms_id>" # kms key encapsulation
+  }
+}
+
+ - encrypt = true enables AES-256 encryption
+ - State is encrypted before being written to S3
+ - State locking enabled to prevent corruption
+ - Access controlled via IAM policies
+
+Cntrolling Who Can Access Terraform State
+[IAM/RBAC Policies]--------------------------
+ - Only authorized users/roles can read state
+ - Separate read vs write permissions
+ - Audit logging for all access
+[State Locking]------------------------------
+ - Prevents concurrent modifications
+ - Lockfile for S3, built-infor others 
+ - Protects against corruption
+[File Encryption]----------------------------
+ - KMS for additional encryption layer
+ - Customer-managed keys for compliance
+ - Automatic key rotation
+
+State File Checklist
+ - Always use remote state for production
+ - Enable encryption at rest
+ - Implement access controls
+ - Enable state locking
+
+Keeping Secrets Out of State with Ephemeral Values and Write-only Arguments
+
+Ephemereal Values
+ - Ephemeral values are a new approach to handling secrets. They exist only in memory during Terraform operations and are never written to state files or plan files. Values are calculated fresh on each Terraform run and discarded immediately after use.
+
+Ephemeral variables must be marked with: ephemeral = true
+
+variable "database_password" {
+  description "Password for the database"
+  type = string
+  sensitive = true
+  ephemeral = true // here !
+}
+
+
+Ephemeral Resources
+ - New block type
+ - Fetches data at runtime and stored in memory
+ - Never persisted in state and flushed when Terraform operations are completed
+ - Opened and closed during execution
+
+// Ephemeral resource (NOT stored in state)
+ephemeral "azurerm_key_vault_secret" "db" {
+  name = "database-password"
+  key_vault_id = var.key_vault_id
+}
+
+When Should I Use an Ephemeral Resource ?
+ |- Fecthing secrets from Vault
+     |- Reading temporaty credentials
+	 |- Retrieving dynamic tokens
+
+Write-Only Arguments
+ - Write-only arguments let you securely pass temporary values to Terraform´s managed resources during an operation without persisting those values to state or plan files
+ - Each provider defines any available write-only arguments on their managed resources
+
+ resource "aws_db_instance" "test" {
+   instance_class = "db.t3.micro"
+   allocated_storage = "5"
+   engine = "postgres"
+   username = "example"
+  
+   pasowrd_wo = "old-password-here"
+   password_wo_version = 1
+ }
+
+
+Working with HashiCorp Vault for Dynamic Credentials
+ - Traditional Approach
+    - Terraform users get their own, long-lived credentials
+    - Stored locally on machines/laptops
+    - Difficult to ratate, revoke, and audit
+ - Dynamic Credential Generation
+-----------------------------------------------------------
+    [Terraform]     (Return Temporary Credentials)
+	||=>[Vault] 	       ||
+	||    ||==(Generate Credentials) <<==> [Cloud]
+	||========================================||
+-----------------------------------------------------------
+
+The Vault Provider Workflow
+ - Credentials generated when requested
+ - Automatically revoked after TTL
+
+ provider "vault" {
+   address = "https://vault.example.com:8200"
+   
+   <address-based authentication config>
+   . . .
+ }
+
+ ephemeral "vault_aws_access_credentials" "creds" {
+   backend = vault_aws_secret_backend.aws.path
+   role = vault_aws_secret_backend_role.example.name
+   type = "creds"
+   region = "us-east-1"
+ }
+
+ provider "aws" {
+    region = "us-east-1"
+    access_key = ephemeral.vault_aws_access_credentials.creds.access_key
+    secret_key = ephemeral.vault_aws_access_credentials.secret_key
+ }
+
+ - Centralized Secret Management
+	|- One place to manage platform credentials
+	|- Easy to rotate long-lived credentials
+
+ - Reduced Attack Surface
+	|- Credentials expire automatically
+	|- Compromised creds only valid for minutes
+
+ - No Local Credentials Storage
+	|- Developers never touch AWS credential
+	|- No credential redistribution

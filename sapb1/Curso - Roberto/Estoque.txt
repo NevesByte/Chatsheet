@@ -1,0 +1,97 @@
+Estoque
+[PEDIDO DE VENDA] => [ENTREGA] => [NOTA FISCAL DE SAÍDA] => [FIM]
+	||	 	 ||		   ||
+"Detalhes da programação ||		   ||
+de entrega"		 ||		   ||
+	||		 ||		   ||
+"Gerenciamento de Programação"===============
+
+/Administração/Inicialização do Sistema/Configurações do Documento
+[x/-] Ativar a quantidade disponível para vendas avançada
+ ||==> Janela com bolinha e Quebra Cabeça com quadradinho
+
+[PEDIDO DE VENDA]
+	||
+[DETALHES DA PROGRAMAÇÃO DE ENTREGA]
+Item, Depósito, Quantidade, Data de entrega necessária,
+Descrição do Item, Descrição do Depósito
+	||
+
+Pedido de Compra => Recebe mercadorias (Datas)
+Pedido de Venda => Entrega mercadorias baseado no recebimento (Datas)
+
+Localizações em Depósitos
+Depósito A
+   ||-----Rua 1
+	   ||----Prat A
+	   ||----Prat B
+	   ||----Prat C
+   ||-----Rua 2
+   ||-----Rua 3
+
+Administração/Definição/Estoque/Depósitos
+//Cadastro de depósitos
+[Código do Depósito]
+[Nome do Depósito]
+[+ / -] Inativo
+Código de Proprietário
+	|-- Propriedades do item de sociedade
+	|-- Depósito de terceiros
+	|-- Item de terceiros em minha característica
+//... OUTROS CAMPOS
+[+ / -] Ativar posições do estoque
+
+Cadastro do Item
+[+ / -] Item de Estoque
+[+ / -] Item de Venda
+[+ / -] Item de Compra
+
+Expedição Direta => Não afeta a contagem de estoque (ESTOQUE == PRATELEIRA)
+Liquidável => Afeta a contagem do estoque
+Saída preferencial por
+	- Posição no depósito
+	- Número de Série
+
+Item configurado com número de série
+Add Nota Fiscal ENTRADA > 
+--------------------------------------
+| Num de série | Posição do depósito |
+--------------------------------------
+| GL001	       | 10-01-A             |	
+--------------------------------------
+
+Add Nota Fiscal SAÍDA >
+--------------------------------------
+| Num de série | Posição do depósito |
+--------------------------------------		   	     ---------------
+| GL001	       | 10-01-A           ===(USAR ESSE ITEM ?)===> | ITEM	   |	
+--------------------------------------			     ---------------
+//..
+
+Seleção Automática
+	||=> LIFO, FIFO...
+
+B1UP //Add-on que permite automatizar cargas dentro do SAP B1
+//Adicionar botões para automatizar a abertura de uma janela
+//Adicionar outro botão para selecionar todos os items e assim somente adicionar nos grids
+Add-Ons/Administrador add-on
+ ||==> B1 Usability Package (B1UP)
+Botão Direito
+   ||==> Editar botões de função
+	   ||==> Lugar onde vc quer atuar / Função
+
+Contagem do Inventário
+Estoque/Transações de Estoque/Transações de contagem de inventário/Contagem de Estoque
+- Contadores Múltiplos
+	- Númeors de Contadores
+	- Números de Contadores de Equipe
+- Contadores Simples
+	- Contador do estoque
+		||=> |Usuário|<USUÁRIO>
+//Adicionar Itens no Grid
+[Inserir Itens]
+	||=> [Importar Itens] //Importação via Excel
+Estoque/Transações de Estoque/Transações de contagem de inventário/Lançamento de Estoque
+
+
+Estoque/Transações de Estoque

@@ -1,0 +1,714 @@
+O que é Kubernetes?
+O Kubernetes (K8s) é uma plataforma de orquestração de containers.
+Enquanto o Docker é responsável por criar e executar containers, o Kubernetes é responsável por gerenciar milhares desses containers automaticamente.
+
+Em outras palavras:
+ - Docker → Executa containers.
+ - Kubernetes → Gerencia containers. 
+
+Cluster Kubernetes
+O Kubernetes trabalha através de um Cluster.
+Um Cluster é um conjunto de computadores (Nodes).
+
+|--(CLUSTER)--|
+|  [Node 1]   |
+|  [Node 2]   |
+|  [Node 3]   |
+|  [Node 4]   |
+|-------------|
+
+Todos esses Nodes trabalham juntos para executar sua aplicação.
+
+Master (Control Plane)
+Existe um conjunto de componentes responsáveis por controlar todo o Cluster.
+Esse conjunto é chamado de: Control Plane
+Ele toma todas as decisões.
+
+   Control Plane
+	↓
+     Gerencia
+	↓
+  Todos os Nodes
+
+Componentes do Control Plane
+API Server
+É o coração do Kubernetes.
+Todo comando enviado pelo usuário chega primeiro nele.
+
+etcd
+É o banco de dados do Kubernetes.
+Ele guarda todo o estado do Cluster.
+ - Pods existentes
+ - Deployments
+ - ReplicaSets
+ - Nodes
+ - Configurações
+ - Secrets
+ - Services
+Sem o etcd o Cluster "esquece" tudo.
+
+Kubelet
+É um agente instalado em cada Node.
+Sua função é:
+ - conversar com o API Server
+ - criar Pods
+ - destruir Pods
+ = monitorar Pods
+Sempre que o Kubernetes precisa executar um Pod, ele envia a ordem ao Kubelet.
+
+Container Runtime
+É quem realmente executa os containers.
+
+Scheduler
+O Scheduler decide em qual Node um novo Pod será executado.
+O Scheduler analisa:
+ - CPU
+ - memória
+ - afinidade
+ - taints
+ - tolerations
+ - recursos disponíveis
+
+Controller
+O Controller verifica continuamente se o estado atual corresponde ao estado desejado.
+O Controller percebe isso e cria automaticamente outro Pod.
+
+kubectl
+O kubectl é a ferramenta de linha de comando do Kubernetes.
+É através dele que administramos o Cluster.
+
+Comandos básicos do kubectl
+Criar um Pod => kubectl run <pod-name>
+Criar um POD usando uma imagem => kubectl run <pod-name> --image=nginx
+Criar Deployment => kubectl create deployment <deployment-name> --image=nginx
+Criar Deployment com várias réplicas => kubectl create deployment <deployment-name> --image=nginx --replicas=100
+Escalar Deployment => kubectl scale deployment <deployment-name> --replicas=100
+Verificar Nodes => kubectl get nodes
+Verificar Pods => kubectl get pods
+Verificar Deployments => kubectl get deployments
+Verificar ReplicaSets => kubectl get rs
+Informações do cluster => kubectl cluster-info
+Deletar Pod => kubectl delete pod <pod-name>
+Atualizar imagem => kubectl set image deployment/<deployment-name> <container-name>=<image> 
+Rolling Update => kubectl rolling-update <deployment-name> --image=web-server:2
+Rollback => kubectl rolling-update <deployment-name> --rollback
+Rollback moderno => kubectl rollout undo deployment/<deployment-name>
+
+O que é um POD
+O Pod é a menor unidade do Kubernetes
+O Kubernetes não executa containers diretamente (Ele executa Pods)
+Dentro de um Pod existem um ou mais containers
+Node
+ |-- Pod
+      |-- Container Principal
+      |-- Container Auxiliar
+Todos os containers do mesmo Pod compartilham
+ - endereço IP
+ - localhost
+ - volumes
+ - rede
+Isso permite comunicação extremamente rápida
+
+Criando Pods usando YAML
+Todo recurso Kubernetes pode ser criado através de arquivos YAML
+--(EXEMPLO)--
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: <pod-name>
+spec:
+  containers:
+    - name: <container-name>
+      image: <image>
+>> kubectl create -f pod.yml //Cria o recurso apenas se ele ainda não existir.
+>> kubectl apply -f pod.yml //Cria caso não exista. Atualiza caso exista.
+>> kubectl delete -f pod.yml
+
+Labels
+Labels são pares chaves/valor utilizados para identificar recursos
+
+--(EXEMPLO)--
+metadata:
+  labels:
+    app: myapp
+    tier: frontend
+
+Replication Controller
+Foi o primeiro mecanismo de replicação do Kubernetes
+Seu objetivo era manter uma quantidade fixa de PODS (Se um morrer ele adiciona mais um)
+Agora ele evoluiu: Replication Controller => ReplicaSet
+
+ReplicaSet
+É a evolução do Replication Controller
+Ele garante que sempre exista a quantidade desejada de Pods
+replicas: 3
+Sempre existirão exatamente 3 Pods
+- selector: O ReplicaSet precisa saber quais Pods pertencem a ele, para isso usamos o selector fazendo "match" com label (pares de chave/valor)
+--(EXEMPLO)--
+selector:
+  matchLabels:
+    app: myapp
+Ele controla apenas Pods com essas Labels
+>> kubectl create -f replicaset-definition
+>> kubectl get replicaset
+>> kubectl get rs
+>> kubectl replace -f replicaset-definition.yaml
+>> kubectl scale --replicas=6 -f replicaset-definition.yaml
+
+Deployment
+O Deployment é o recurso mais utilizado no kubernetes
+Ele gerencia:Pods, ReplicaSets, Atualizações, Rollbacks, Escalabilidade
+--(FLUXO)--
+Deployment => ReplicaSet => Pods => Containers
+
+--(EXEMPLO)--
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-deployment
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+      - name: nginx
+        image: nginx
+        ports:
+        - containerPort: 80
+>> kubectl apply -f deployment-definition.yml
+>> kubectl get deployments
+>> kubectl get rs
+>> kubectl get all
+
+Deployments Update and Rollback
+
+Rollouts and Versioning
+Whenever you create or modify a Deployment, Kubernetes starts a new rollout, creating a revision
+>> kubectl rollout status deployment/<deployment-name>
+>> kubectl rollout history deployment/<deployment-name>
+
+Deployment Strategies
+Kubernetes supports two primary update strategies
+ - Recreate: This strategy terminates all existing Pods before creating new ones - resulting in downtime
+ - RollingUpdate: With RollingUpdate, old Pods are replaced incrementally, ensuring continuous availability
+apiVersion: app/v1
+kind:Deployment
+metadata:
+  name: myapp-deployment
+  labels:
+    app: myapp
+    tier: frontend
+spec:
+  replicas: 3
+  selector:
+    matcLabels:
+      app: myapp
+      tier: frontend
+  template:
+    metadata:
+      labels:
+        app: myapp
+        tier: frontend
+    spec:
+      containers:
+        - name: nginx-container
+          image: image 
+>> kubectl apply -f deployment.yaml
+>> kubectl set image deployment/<deployment-name> <container-name>=<image>
+>> kubectl describe deployment myapp-deployment
+
+RollingBack
+To revert a faulty rollout
+>> kubectl rollout undo deployment/<deployment-name>
+>> kubectl rollout status <deployment-name>
+>> kubectl rollout history <deployment-name>
+
+Networking in Kubernetes
+
+Single-Node Cluster Networking
+On a single-node cluster, the Kubernetes node itself has na IP address (192.168.1.2). You use this address to SSH into the host or connect to the API server. However each Pod you create is allocated its own IP from a private Pod network - by default somenthing like 10.244.0.0/16.
+When you spin up a Pod, Kubernetes assigns it an IP, such as 10.244.0.2, which all containers in that Pod share.
+
+Multi-Node Cluster Networking
+As your cluster scales to multiple nodes, each host must carve out a non-overlapping slice of the Pod network to avoid IP conflicts.
+Consider two nodes:
+	=> Host IP: 192.168.1.2 → Pod subnet 10.244.0.0/24
+	=> Host IP: 192.168.1.3 → Pod subnet 10.244.1.0/24
+Pod-to-Pod	All Pods communicate directly across nodes without NAT
+Node-to-Pod	Nodes can reach any Pod IP without SNAT
+Pod-to-Node	Pods can reach any node IP address
+Non-overlap	Each node gets a unique Pod subnet to prevent IP conflicts
+
+Services NodePort
+which enables external traffic to reach Pods through a port on each Node
+| Load balancer | Stable endpoints | Discoverability |
+By default, Pod IPs (e.g., 10.244.0.2) are only reachable inside the cluster network. To access a web server Pod from your laptop (192.168.1.10) without SSH’ing into the Node (192.168.1.2), you need a NodePort Service which maps a port on the Node to the Pod’s port.
+
+NodePort Service Ports
+A NodePort Service uses three port definitions:
+ - targetPort: Port on the Pod (e.g., 80)
+ - port: Virtual Service port inside the cluster (e.g., 80)
+ - nodePort: Port on each Node, accessible externally (e.g., 30008)
+Internet ==> Node Port(nodePort) ==> Service Port(port) ==> Pod Port(targetPort [cotainer linked here !])
+
+--( POD )--
+apiVersion: v1
+kind: Pod
+metadata:
+  name: myapp-pod
+  labels:
+    app: myapp
+    component: frontend
+spec:
+  containers:
+    - name: <container-name>
+      image: <image-name>
+      ports:
+        - containersPort: 80
+
+--( NodePort Service )--
+apiVersion: v1
+kind: Service
+metadata
+  name: myapp-service
+spec:
+  type: NodePort
+  selector:
+    app: myapp
+    component: frontend
+  ports:
+    - ports: 80
+      targetPort: 80
+      nodePort: 30008
+
+Scaling with Multiple Pods and Nodes
+In production, you’ll run multiple Pod replicas for high availability. A NodePort Service automatically load-balances incoming traffic across all Pods that match its selector, even when spread across multiple Nodes.
+
+Services ClusterIP
+A ClusterIP Service assigns a virtual IP and DNS name inside the cluster. Pods can address the Service by name, and Kubernetes will distribute traffic across tha matching Pods
+ - Stable in-cluster address: Pods reference a single virtual IP and DNS name instead of changing Pod IPs
+ - Built-in load balancing: Distributes traffic evenly across all healthy Pod
+ - Decoupling components: Front-end, back-end cache, and DB tiers communicate via servisse names
+
+Defining a Cluster IP Service
+
+----(Cluster IP Service)----
+apiVersion: app/v1
+kind: Service
+metadata:
+   name: ClusterApiService
+spec
+   selector:
+      name: my-app-interface
+      tier: front-end
+   ports:
+     - port: 80
+       targetPort: 80
+       protocol: TCP
+
+--(Pod Definition)--
+apiVersion: app/v1
+kind: Pod
+metadata:
+   name: pod1
+   labels: 
+     name: my-app-interface
+     tier: front-end
+spec:
+  containers:
+    - name: my-app
+      image: image
+      ports:
+       - containerPort: 80
+
+Services Load Balancer
+Expose Service via cloud load balancer
+Provisions native LB and assigns external IP
+
+--(LoadBalancer Service)--
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp
+spec:
+  type: LoadBalancer
+  selector:
+    app: voting
+  ports:
+    - port: 80
+      targetport: 80
+
+>> kubectl apply -f file.yml
+>> kubectl get svc
+
+Namespaces
+Imagine two boys named Mark living in separate houses. To avoid confusion, one is called Mark Smith and the other Mark Williams. Inside each house, family members use only first names; outsiders always use the full name. Each house maintains its own rules and resources.
+In Kubernetes, a namespace is like a house. Every Pod, Deployment, and Service lives in one namespace. By default, clusters include:
+ - default: User workloads by default
+ - kube-system: Cluster-internal components (DNS, networking plugins, etc.)
+ - kube-public: Public resources visible to all users
+
+Custom Namespaces
+For development, testing, or multi-tenant clusters, create additional namespaces (e.g., dev, prod) to isolate:
+[ Resources - Policies - Quotas ]
+
+RBAC and Resource Quotas
+You can enforce per-namespace access control with RoleBindings RBAC
+and restrict resource usage using ResourceQuotas Quotas
+--(Quota-Definition)--
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+   name: compute-quota
+   namespace: dev
+spec:
+   hard:
+     pods: "10"
+     requests.cpu: "4"
+     request.memory: 5Gi
+     limits.cpu: "10"
+     limits.memory: 10Gi
+>> kubectl create -f quota-definition.yaml
+
+Service Discovery Across Namespaces
+Same namespace
+>> mysql.connect("db-service")
+Another namespace
+>> mysql.connect("db-service.dev.svc.cluster.local")
+<service>.<namespace>.src.<cluster-domain>
+
+Working with Namespaces in kubectl
+>> kubectl get pods --all-namespace
+>> kubectl get pods --namespace=<namespace-name>
+>> kubectl create --namespace <name>
+>> kubectl create -f <namespace-definition>.yml
+--(Namespace Definition)--
+apiVersion: v1
+kind: Namespace
+metadata:
+   name: dev
+
+>> kubectl apply -f <pod-definition.yml> --namespace=<namespace-name>
+--(Pod Definition)--
+apiVersion: app/v1
+kind: Pod
+metadata:
+   name: pod1
+   namespace: <namespace-name>
+   labels: 
+     name: my-app-interface
+     tier: front-end
+spec:
+  containers:
+    - name: my-app
+      image: image
+      ports:
+       - containerPort: 80
+>> kubectl config set-context $(kubectl config current-context) --namespace=<name>
+
+Enviroment Variables
+(Docker)
+>> docker run -e <variable>=<variable-value> <image> 
+>> ok.environ.get('KEYVALUE')
+
+(Kubernetes)
+apiVersion: v1
+kind: Pod
+metada:
+   name: simple-webapp-color
+spec:
+  containers:
+    - name: simple-webapp-color
+      image: simple-webapp-color
+      ports:
+        - containerPort: 8080
+      env:
+        - name: APP_COLOR
+	  value: pink
+        - name: APP_COLOR2
+          valueFrom:
+	     secretKeyRef:
+
+ConfigMaps
+(ConfigMap)
+APP_COLOR: blue
+APP_MODE: prod
+>> kubectl create configmap <config-name> --from-literal=<key>=<value>
+>> kubectl create config <config-name> --from-file=<path-to-file>
+>> kubectl create -f <configmap-definition>
+(ConfigMaps-Definition)
+apiVersion: v1
+kind: ConfigMap 
+metadata:
+  name: app-conf
+data:
+  APP_COLOR: blue
+  APP_MODE: prod
+
+>> kubectl get configmaps
+>> kubectl describe configmaps
+>> 
+
+(Pod-Definition)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: simple-webapp-color
+spec:
+  containers:
+    - name: simple-webapp-color
+      image: simple-webapp-color
+      ports:
+        - containerPort: 80
+      envFrom:
+        - configMapRef:
+            name: app-conf
+
+Secrets
+>> kubectl create secret generic <secret-name> --from-literal=<key>=<value>
+>> kubectl create secret generic <secret-name> --from-file=<file>
+--(SECRET DATA)--
+apiVersion: v1
+kind: Secret
+metadata:
+  name: <secret-name>
+data:
+  <key1>:<value1>
+  <key2>:<value2>
+  <key3>:<value3>
+"The values can be encoded using"
+>> echo -n 'mysql' | base64 => bXlzWw=
+>> echo -n 'root' | base64 => ...
+>> echo -n 'bXlzWw=' | base64 => mysql --decode
+
+>> kubectl create -f <secret-name.yml>
+>> kubectl get secrets
+>> kubectl describe secrets
+>> kubectl get secrets <secret-name> -o yaml
+
+--(Secrets)--
+apiVersion: v1
+kind: Pod
+metadata:
+  name: <pod-name>
+  labels:
+    <key>:<value>
+spec:
+  containers:
+  - name: <container-name>
+    image: <image>
+    ports:
+      - containerPort: 8080
+    //env
+    envFrom:
+      - secretRef:
+           name: <secret-name>
+    env:
+      - name: <Key>
+        valueFrom:
+          secretKeyRef:
+            name: <secret-name>
+	    key: <Key>
+
+Readiness Probes
+ POD Status
+   => Pending
+   => Running
+ POD Conditions (Complement POD Status)
+"It´s na array that says about the status of a pod"
+   => PodScheduled [TRUE/FALSE]; Initialized [TRUE/FALSE]; ContainersReady [TRUE/FALSE]; Ready [TRUE/FALSE]<=
+
+
+apiVersion: v1
+kind: Pod
+metadata
+   name: simple-webapp
+   labels:
+     name: simple-webapp
+spec:
+  containers:
+  -  name: simple-webapp
+     image: simple-webapp
+     ports:
+       - containerPort: 8080
+     readinessPort:
+       //HTTP
+       httpGet:
+	 path: /api/ready
+	 port: 8080
+       initialDelaySeconds: 10
+       periodSeconds: 5
+       failureThreshould: 8
+       //TCP
+       tcpSocket:
+	 port: 3306
+       //Exec Command
+       exec:
+ 	 command:
+ 	   - cat
+	   - /app/is_ready
+
+Network Policies
+  Traffic:
+    Ingress: in going traffic
+    Egress: out going traffic
+  Network Security: "All Allow for internal components"
+    Network Policy
+
+apiVersion: v1
+kind: NetworkPolicy
+metadata:
+  name: db-policy
+spec:
+  podSelector:
+    matchLabels:
+      role: db
+    policyTypes:
+    - Ingress
+    - Egress
+    ingress:
+    - from:
+      - podSelector:
+	  matchLabels:
+	    name: api-pod
+      ports:
+      - protocol: TCP
+        port: 3306 
+    egress:
+      - to:
+        - podSelector:
+            matchLabels:
+	      name: backup-pod
+      ports:
+      - protocol: TCP
+        port: 3306 
+
+>> kuectl create -f <policy-definition>.yaml
+
+Volumes in Kubernetes
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: <pod-name>
+spec:
+  container:
+  - image: <image>
+    name: <container-name>
+    //...
+    volumeMounts:
+    - mountPath: /opt
+      name: data-volume
+  volumes:
+  - name: <volume-name>
+    hostPath:
+      path: /data
+      type: Directory
+    /*
+    awsElasticBlockStore:
+	volumeID: <volume-id>
+        fsType: ext4
+    persistentVolumeClaim:
+	cliamName: <claim-name>	
+    */
+
+Persistent Volumes
+"Large pool of storage" = Persistent Volumes (PVs)
+"A cluster with a wide range of storage volumes configured by na administrator"
+"Each pods use a persistente volume claims to connect with this cluster (Persistent Volumes)"
+
+--(Persistent Volumes - Definition)--
+apiVersion: v1
+kind: PersistentVolume
+metadata: 
+  name: pv-vol1
+spec:
+  accessModes:
+     - ReadWriteOnce
+     //- ReadWriteMany
+     //- ReadOnlyMany
+  persistentVolumeReclaimPolicy: Delete/Recycle/Retain
+  capacity:
+     storage: 1Gi
+  hostPath:
+     path: /tmp/data
+  /*
+  awsElasticBlockStore:
+     volumeID: <volume-id>
+     fsType: ext4	
+  */
+
+>> kubectl create -f persistentvolumes-definition.yaml
+>> kubectl get persistentvolume
+
+Persistent Volume Claim
+Persistent Volume Claim connects to the Pesistent Volume Claim based on requests and conditions
+Sufficient Cpacity | Access Modes | Volume Modes | Selector | Sotorage Class
+
+--(Persistent Volume Claim)--
+apiVersion: v1
+kind: PersistentVolumeClaim
+meetadata:
+  name: myclaim
+spec:
+  acessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi
+>> kubectl create -f pvc-definition.yaml
+>> kubectl get persistentvolumeclaim
+>> kubectl delete persistentvolumeclaim <claim-name>
+
+Storage Classes
+"Dynamic Provisioning"
+
+--(Storage Classes - sc-definition.yaml)--
+apiVersion: v1
+kind: StorageClass
+metadata:
+  name: google-storage
+provisioner: kubernetes.io/gce-pd
+parameters:
+   type: pd-standard
+   replication-type: none
+   //... (SPECIFIC OF PROVISIONER)
+
+--(Persistent Volume Claim - pvc-definition.yaml)--
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: myClaim
+spec:
+accessModes:
+   - ReadWriteOnce
+storageClassName: google-storage
+resources:
+  requests:
+    storage: 500Mi
+
+--(POD - pod-definition.yaml)--
+apiVersion: v1
+kind: Pod
+metadata:
+   name: random-number-generator
+spec:
+   containers:
+   - image: <image>
+     name: <container-name>
+     //...
+     volumeMounts:
+     - mountPath: /opt
+       name: data-volume
+     volumes:
+     - name: data-volume
+       persistentVolumeClaim:
+	  claimName: myclaim
+

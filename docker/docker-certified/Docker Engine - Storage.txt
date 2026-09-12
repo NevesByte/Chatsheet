@@ -1,0 +1,40 @@
+Docker Engine - Storage
+
+Storage drivers: Gerencia a camada gravável (writable layer) do container
+
+Volume drivers plugins: Fornece armazenamento persistente que continua existindo mesmo após o container ser removido
+	>> docker plugin install vieux/sshfs
+	>> docker volume create \
+	   --driver vieux/sshfs \
+	   -- opt sshcmd=user@host:/remote/path \
+	   ssh_volume
+	>> docker container run -v origem:destino:modo ubuntu
+	>> docker run -v ssh_volume:/app:ro nginx //volume
+	>> docker run -v /home/victor/site:/usr/share/nginx/html:ro nginx //bind
+	>> Monta um sistema de arquivos temporário na RAM //tmpfs
+	
+	Inspecting a Volume: View metadata about a volume
+	>> docker volume inspect data-volume
+	>> [
+  		{
+    			"CreatedAt": "2020-01-20T19:52:34Z",
+    			"Driver": "local",
+    			"Labels": {},
+    			"Mountpoint": "/var/lib/docker/volumes/data_volume/_data",
+    			"Name": "data_volume",
+    			"Options": {},
+    			"Scope": "local"
+  		}
+	   ]
+	
+	Removing a Volume: To delete a volume that´s no longer used by any container
+	>> docker volume rm data volume
+	>> Error response from daemon: remove data_volume: volume is in use - [2be4d9182296…]
+		>> Stop or remove the container first, then run the same command again
+	
+	Pruning Unused Volumes
+	>> Docker volume prune
+	
+	Mounting a Volume as Read-Only
+	>> docker container run \
+  		--mount type=volume,source=data_vol1,target=/var/www/html,readonly httpd

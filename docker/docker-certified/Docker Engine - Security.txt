@@ -1,0 +1,91 @@
+Docker Engine - Security
+
+Docker Daemon Security
+
+/etc/docker/daemon.json
+{
+  "hosts": [
+  	"unix:///var/run/docker.sock",
+	"tcp://192.168.1.10:2375" 
+  ]
+}
+
+sudo systemctl restart Docker
+
+Encrypting the Docker Remote API with TLS
+1. Generate a server key (server-key.pem) and certificate (server.pem)
+2. Create your own Cerficate Authority
+3. Place them on the Docker host (/var/Docker)
+
+{
+   "hosts":["tcp://192.168.1.10:2376"]
+   "tls": true,
+   "tlscert": "/var/docker/server.pem",
+   "tlskey": "/var/docker/server-key.pem"
+}
+
+Client Configuration for Encryption Only
+export DOCKER_HOST="tcp://192.168.1.10:2376"
+export DOCKER_TLS=true
+
+Enabling Mutual TLS Authentication (mTLS)
+/etc/docker/daemon.json
+{
+  "hosts": ["tcp://192.168.1.10:2376"],
+  "tls": true,
+  "tlsverify": true,
+  "tlscacert": "/var/docker/cacert.pem", // Certificado da CA (contém a chave pública da CA)
+  "tlscert": "/var/docker/server.pem", // Certificado do servidor (contém a chave pública do servidor + informações + assinatura da CA)
+  "tlskey": "/var/docker/server-key.pem" // Chave privada do servidor (fica secreta e corresponde à chave pública presente em server.pem) 
+}
+sudo systemctl restart docker
+
+Client Usage with mTLS
+export DOCKER_HOST="tcp://192.168.1.10:2376"
+export DOCKER_TLS_VERIFY=true
+
+docker --tlscacert=/path/to/cacert.pem \
+       --tlscert=/path/to/client.pem \
+       --tlskey=/path/to/client-key.pem \
+       --tlsverify \
+       -H tcp://192.168.1.10:2376 ps
+
+Namespaces and Capabilities
+Docker uses Linux namespaces to give each container its own view of system resources—PIDs, network interfaces, IPC, mounts, and time-sharing clocks
+
+>> docker container run -d --name=victor ubuntu sleep 3600
+>> docker exec victor -it bash "ps aux"
+
+To run as a user
+>> docker container run --rm --user victor --name victor ubuntu sleep 3600
+>> docker exec victor -it bash -c "ps aux"
+
+You can also set a default user in your Dockerfile
+FROM ubuntu
+USER 1000
+
+docker build -t my-ubuntu-image .
+docker run --rm -d --name victor my-ubuntu-image sleep 3600
+docker exec -it victor bash -c "os aux"
+
+Linux Capabilities
+Beyond namespaces, Docker restricts container privileges by dropping most Linux capabilities from the root user inside a container. This prevents operations like rebooting the host or altering network configurations.
+--cap-add=<CAPABILITY>
+--cap-drop=<CAPABILITY>
+--privileged 
+
+CGroups
+Linux control group (cgroups) provide control over system resources by organizing processes into hierarchical groups, essential for container platforms like Docker.
+>> docker container run --cpus=2 nginx
+>> docker container run --cpu-shares=512 nginx
+>> docker container run --cpu-shares=1024 nginx
+>> docker container run --cpuset-cpus="0-1" nginx
+>> docker container run --memory=2g --memory-swappiness=0 nginx
+>> docker container run --memory=512m nginx
+>> docker contianer run --memory=2g nginx
+>> docker container run --memory-swap=2g
+([MEMORY SWAP] - [MEMORY]) - [MEMORY] = TOTAL LIMIT
+>> docker container run --blkio-weight=500
+>> docker container run --network bridge nginx
+>> docker container run --network host nginx
+>> docker container run --network none nginx

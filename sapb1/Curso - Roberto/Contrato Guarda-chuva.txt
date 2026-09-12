@@ -1,0 +1,27 @@
+Contrato Guarda-chuva
+"Permite registrar um acordo de longo prazo com um fornecedor, definindo preços, condições e regras que serão utilizados automaticamente nas compras futuras"
+/Compras/Contrato Guarda Chuva de Compras
+
+--(Cabeçalho do Contrato)--
+Parceira de negócio associado: [ Fornecedor ] //Define qual fornecedor estará vinculado ao contrato
+Método de acordo // Define como o contrato será controlado (por quantidade, valor ou período, dependendo da configuração). //(Método de itens/ Método de acordo)
+--(GERAL)---
+Tipo de Contrato // Define a categoria do contrato e como ele será tratado pelo sistema. (Geral / Espcífico)
+Condições de pagamentos // Define a forma e o prazo de pagamento aplicados às compras originadas do contrato
+Tipo de envio // Define o método de entrega utilizado pelo fornecedor
+Probabilidade de liquidação // Indica a estimativa de que o contrato será totalmente utilizado ou concluído
+Renovação + Antecedencia (Lembrete) // Configura a renovação do contrato e o aviso antecipado antes do vencimento em dias.
+Observações // Permite registrar informações adicionais sobre o contato
+--(Detalhes)--
+Adicionar Itens // Define quais produtos ou serviços fazem parte do contrato 
+Preço unitário // Define o preço acordado para cada item do contrato
+
+Funcionalidades
+Relacionamento Automático para Valores de Fornecedores x Itens
+ | Faz com que os preços do contrato sejam aplicados automaticamente aos itens nas compras
+Visualizar as Relações (Pedido de Compra) em Documentos
+ | Permite visualizar quais pedidos de compra foram gerados utilizando aquele contrato Documentos
+Definir como Padrão
+ | Torna o contrato o acordo padrão para aquele fornecedor e itens, impedindo que fique apenas como pendente para edição
+Modelos de Aprovação
+ | Define um fluxo de aprovação para que o contrato seja validado antes de ser utilizado

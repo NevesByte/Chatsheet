@@ -1,0 +1,134 @@
+Create Simple Shell Scripts
+----------------------------------------------------
+Use scripting to automate system maintance tasks
+|--(INTRODUCTION)----|
+| >> touch script.sh |
+| >> vim script.sh   |
+-----------------------------------------|
+| #!/bin/bash				 |
+| >> chmod +x archive-dnf-2.sh		 |
+| 					 |
+| #<comment>				 |
+| date >> /tmp/script.log		 |
+| cat /proc/version >> /tmp/script.log   |
+|--(ESC + :wq)----------------------------
+
+>> /<script-path>/script.sh //script executing
+>> help //Documentation for scripts
+	>> help if
+	>> help test
+
+>> vim archive-dnf-2.sh
+#!/bin/bash
+if test -f /tmp/archive.tar.gz; then
+	//action
+	mv /tmp/archive.tar.gz /tmp/archieve.tar.gz.OLD
+	tar acf /tmp/archive.tar.gz /etc/dnf/
+else
+	tar acf /tmp/archive.tar.gz /etc/dnf/
+
+if <condition>
+then
+	//...
+elif <condition>
+then
+	//...
+else
+	//...
+fi
+
+----------------------------------------------------
+rocket_status=$(rocket-status $mission_name)
+if[ $rocket_status="failed" ] 
+then
+	//Action
+	rocket-debug $mission_name
+
+elif[rocket_status="success"]
+then
+	echo "This is sucessful"
+else
+	echo "The state is not failed or successful"
+fi
+
+Conditional Operators (=, !=, -ne, -eq, -gt, lt)
+---------------------------------------
+=, != //STIRNG
+-gt, -lt, -ne, -eq //NUMBERS
+
+ _|=>Space here    _|=> Space here
+[ STRING1 = STRING2 ]
+  ||====={=, !=, -eq, -ne, -gt, -ls}
+= != -eq -ne -gt -ls
+|  |  |   |   |    |=> Integer one is less than integer two
+|  |  |   |   |=> Integer one is bigger than integer two
+|  |  |   |=> Integer one is not equal to integer two
+|  |  |=> Integer one is equals to integer two
+|  |=> String one is not equal to string two
+|=> String one is equals to string two
+---------------------------------------
+[[ //BASH CONDITIONS ]] => ([], *included*, >, <)
+    ||=> [[ "abcd" = "*bc*" ]] // If abcd contains "*bc*"
+    ||=> [[ "abc" = ab[cd] ]] //If the third character is c or d ab[cd]
+    ||=> [[ "bcd" > "abc" ]] //It is true, who came firt is smaller than who came after
+---------------------------------------
+&& and || Operators--( [[ CONDITION1 &&/|| CONDITION2 ]]; [ CONDITION1 ] &&/|| [ CONDITION2 ] )--
+[ COND1 ] || [ COND2 ]
+[[ COND1 || COND2 ]]
+[ COND1 ] && [ COND2 ]
+[[ COND1 && COND2 ]]
+---------------------------------------
+--{-e, -d, -w, -s, -x}---------------------------------------
+[ -e FILE ] //If file exists (-e)
+[ -d FILE ] //If file exists and is a directory (-d)
+[ -s FILE ] //If file exists and has a size greater than (-s)
+[ -x FILE ] //If file is executable (-x)
+[ -w FILE ] //If the file is writeable (-w)
+--------------------------------------------------------------
+
+Processing shell command exit codes
+---------------------------------------
+[EXIT STATUS = 0] ====> [SUCCESS] //0 => sucess
+[EXIT STATUS > 0] ====> [FAILURE] // > 0 => error
+$ ==> Code who store the code executing of command // $ <=> CODE RETURNED
+echo $?
+>> exit 1 // exit your code in thsi appropriate way
+
+Use Looping constructs (for, etc.) to process file, command line input
+---------------------------------------
+1. Manner one
+>> for mission in <list of missions>
+>> do
+>>	create-and-launch-rocket $mission
+>> done
+
+2. Manner two
+|--(text.txt)-------|
+|<list of missions> |
+|-------------------|
+>> for mission in $(cat text.txt //ls)
+>> do
+>>	create-and-launch-rocket $mission
+>> done
+
+3. Manner three
+//{<init>..<end>}
+>> for mission in {0..100}
+>> do
+	create-and-launch-rocket $mission
+>> done
+
+Loops - While
+---------------------------------------
+while [ $rocket_status = "launching" ]
+do
+	sleep 2
+	rocket_status=rocket-status $mission-name
+done 
+
+Process script inputs ($1, $2, etc...)
+---------------------------------------
+>> mission_name = $1
+>> read mission_name
+>> read -p "Enter mission name: " mission_name
+

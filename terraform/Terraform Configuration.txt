@@ -1,0 +1,192 @@
+Terraform Configuration
+
+HCL Basics: Understanding Block Structure
+ - The Building Blocks Infrastructure
+ - Block Types
+     - provider: Connect Terraform to cloud platforms or services (AWS, Azure, GCP, VMware)
+     - resource: The infrastructure that Terraform creates updates, or deletes (VMs, sotrage)
+     - data: Retrieve information about existing resources to use in your configuration
+     - variable: Make code reusable by defining values that can be customized for each run
+     - output: Display or share essential information about resource after deployment
+     - terraform: Define specific settings or resources in a configuration, like req. Terraform version
+     - import: Pull in existing resources into Terraform management
+
+Connecting to Cloud Platforms with Provider Blocks
+"The provider block is used to extend Terraform´s functionality. It allows you to connect Terraform to any API-driven platform, such as cloud platforms, SaaS applications, on-premises hardware solutions, and more"
+
+provider "aws" {
+   region = "us-east-2"
+   profile = "prd-workload"
+}
+
+"Some providers need credentials or access tokens to authenticate and manage resource on the target platform"
+
+Resource Block
+"The resources block is the core element in Terraform. It defines the specific infrastructure pieces you want to create, manage or modify, such as virtual machines, databases, or networks"
+  - "A resource block tells Terraform what to build and how it should be configured"
+	 
+resource "aws_instance" "web" {
+   ami = "ami-012345"
+   instance_type = "t2.micro"
+   key_nmae = "prod-web-key"
+   subnet_id = "subnet_12345abc"
+   tags = {
+	Name = "prd-web-svr_01"
+   }
+}
+
+resource "aws_instance" "db" {
+   instance_type = "m5.4xlarge"
+   ami = "ami-0c55b159"
+}
+
+Resource Block
+resource "aws_instance" "web" {
+   ami = "ami-012345"
+   instance_type = "t2.micro"
+   key_name = "prd-web-key"
+}
+
+Resource Referencing
+"Dynamically pull information from one resource block to another, creating a connected configuration"
+ - Reference a Resource block by using the resource type and the name of the resource
+
+resource "aws_lb" "public_load_balancer" {
+  name = "prd-web-lb"
+  load_balancer_type = "network"
+}
+
+aws_lb.public_load_balancer // Referencing
+
+Data Block # Datablocks allow Terraform to access information about existing resources rather than creating new ones.
+
+ - Access Existing Infrastructure # Retrieve the details of existing resources so they can be referenced in other Terraform blocks
+ - Dependency Resolution # Data blocks help when one resource relies on the properties of another existing resource
+ - Avoid Hardcoding # Data blocks prevent the need for herdcoded values by dynamically pulliing in details, which makes configurations more adaptable
+
+data "aws_vpc" "prd" {
+   filter {
+     name = "tag:name"
+     values = ["prd-vpc"]
+   }
+}
+
+resource "aws_subnet" "pub" {
+   vpc_id = data.aws_vpc.prd.id
+   cir_block = "10.0.6.0/24"
+}
+
+output "prd_vpc_subnet" {
+   value = data.aws_vpc.prd.cidr_block
+}
+
+Referencing Data Block # Get information from a data block to use elsewhere within the configuration
+data blocks retrieve a wide range of information about the specified resource - called attributes
+
+Variable Block
+Define an input that can be resused and customized to make configurations more flexible and dynammic
+ - Dynamic Inputs for Dynamic Code
+ - Centralized Management of Values
+ - Improved Reusability of Code
+
+ - Creating
+   variable "<variable-name>" {
+      description = "Name of datacenter"
+      type = string
+      default = "prd-workload-dc"
+      // default = {
+      //  "VM Network"
+      //  "Management Network"
+      // } 
+  }
+
+ - Using
+   resource "<resource-type>" "<resource-name>"{
+      //Attr's ... = var.<variable-name>.<propertie>
+   }
+
+Types of Variables
+
+1.
+variable "<variable-name>" {
+   type = <bool> / <number> / <string>
+   default = <value-based-on-type>
+}
+
+2.
+variable "<variable-name>" {
+   type = list
+   default = ["<value1>", "<value2>"]
+}
+
+3.
+variable "<variable-name>" {
+   description = "<variable-description>"
+   type = map(string)
+   default = {
+      instructor = "bryan"
+      course = "terraform"
+   }
+}
+
+4.
+variable "<variable-name>" {
+   type = set(string)
+   default = ["subnet1", "subnet2", "subnet2[ERRO HERE !]"]
+}
+
+Output Block
+An output block in Terraform is used to display key information about your infrastructure after a deployment, such as IP addresses, DNS names, or resource IDs. Outputs make it easy to retrieve and share imporntant details without manually looking them up in the cloud provider´s console
+ - Display Critical Information: Outputs make it easy to retrieve important details like IP addresses, DNS names, or resources IDs after deployment
+ - Enable Module Integration: Outputs can pass data between Terraform modules, simplifying workflows and making configs reusable.
+ - Imporve Workflow Efficiency: Outputs automate the retrieval of key values, reducing the need for manual lookups in provider consoles
+
+# Output Instance IP address
+output "instance_public_ip" {
+   description = "Public IP of Server"
+   value = aws_instance.web.public_ip
+}
+
+# Output DNS Name for Load Balancer
+output "website_dns" {
+   description = "Website DNS Record"
+   value = aws_elb.web_app.dns_name
+}
+
+# Output Friendly URL of website
+output "website_url" {
+   value = "https://${{aws_alb.web.dns_name}}"
+}
+
+Terraform Block
+The terraform block sets global configurations for your Terraform project, such as required provider versions, Terraform version constraints, and backend settings for state management. It ensures consistency across teams and environments by enforcing specific versions and configurations.
+Using the terraform block helps avoid errors and provides a solid fundation for managing infrastructure effectively.
+The terraform block ensures your Terraform setup is consistent, and scalable across teams and enviroments.
+ - Version Control # Specifies the required Terraformstate is stored to ensure secure and reliable management
+ - Backend Configuration # Configures where Terraform state is stored to ensure secure and reliable state management
+ - Provider Requirements # Defines the roviders and the versions needed for your infrastructure
+
+terraform {
+  required_version = "~> 1.10.0"
+  required_providers {
+    //AWS params
+    aws = {
+       source = "hashicorp/aws"
+       version = "5.87.0"
+    }
+  }
+
+  backend "s3" {
+    bucket = "prd-terraform-east-2
+    key = "state/terraform.tfstate"
+    region = "us-east-2"
+  }
+}
+
+Version Constraints
+
+
+
+
+
+

@@ -1,0 +1,139 @@
+Manage Containers
+----------------
+Manage and Configure Containers # Container ermitem empacotar uma aplicação junto com suas dependências, configurações e arquivos necessários, tornando sua execução mais previsível e facilitando a migração entre sistemas
+
+Podman x Docker
+No Red Hat, o Podman é a ferramente principal para gerenciamento de containers e possui comandos compatíveis com Docker, permitindo trabalhar com containers sem depender de um daemon central
+>> sudo dnf install podman # Instala o Podman através do gerenciador de pacotes DNF
+Podeman simulando Docker # Em alguns ambientes, o podman podman-docker permite utilizar o comando Docker, fazendo com que ele seja interpretado pelo Podman
+>> sudo dnf install podman-docker # Instala a compatibilidade que permite utilizar comandos Docker através do Podman
+>> docker os = podeman os 
+
+Configurando o Registry padrão # O registry é o servidor onde as imagens de containers ficam armazenadas, e o Podmanpode ser configurado para saber onde procurar qunaod você fornece apenas o nome da imagem
+>> sudo vi /etc/containers/registries.conf # Edita a configuração dos registries utilizados pelo Podman para buscar imagens
+unqualified-search-registries = [
+    "registry.fedoraproject.org",
+    "registry.access.redhat.com",
+    "registry.centos.org",
+    "docker.io"
+]
+//unqualified-search-registries = ["docker.io"]
+>> podman pull nginx
+
+Desabilitando a mensagem do compatibilidade Docker
+>> sudo touch /etc/containers/no-docker # Cria o arquivo que desabilita a mensagem informando que o Docker CLI está sendo emulado pelo Podman
+
+Images # Uma imagem é um pacote imutável que contém o filesystem e os componentes necessários para criar containers
+
+Procurando imagens
+>> docker search nginx # Pesquisa imagens relacionadas a nginx nos registries configurados
+>> podman search nginx # Pesquisa imagens relacionadas a nginx utilizando o Podman
+
+docker.io/library/nginx
+docker.io ===> registry
+library ===> namespace
+nginx ===> imagem
+
+Baixando uma imagem
+>> docker pull docker.io/library/nginx #Baixa a imagem nginx do Docker Hub utilizando seu nome completo
+
+Tags # Uma tag identifica uma versão ou variante específica de uma imagem
+>> docker pull nginx:1.20.2 # Baixa especificamente a versão 1.20.2 da imagem nginx
+nginx:latest # É a tag padrão quando nenhuma outra é especificada, embora isso não signifique necessariamente a versão mais recente do software
+
+Listando imagens
+>> docker iamges # Lista as imagens armazenadas localmente
+>> podman images # Lista as imagens armazenadas localmente
+
+Removendo imagens
+>> docker rmi nginx:1.10.2
+>> podman rmi nginx:1.20.2
+
+Criando e executando containers
+>> docker run nginx # Cria um novo container usando a imagem nginx e executa-o em primeiro plano
+>> podman run nginx # Cria e executa um container usando a imagem nginx
+>> docker run -d nginx # Executa o container em segundo plano e retorna seu ID.
+
+Listando containers
+>> docker ps # Lista somente os containers atualmente em execução.
+>> podman ps -a # Lista todos os containers do Podman, incluindo os parados.
+
+Parando um container # Para o container especificado de maneira controlada
+>> docker stop interesting_mcclintock # Para o container especificando de maneira controlada
+
+Removendo um container # Remove um container que está parado
+>> docker rm interesting_mcclintock 
+
+Nomeando containers # O --name permite dar um nome previsível ao container em vez de utilizar um nome aleatório
+>> docker run -d --name mywebserver nginx # Cria e executa um container chamado mywebserver usando a imagem nginx.
+
+Port Mapping # Port mapping conecta uma porta do host a uma porta dentro do container, permitindo acessar um serviço do container através do host.
+>> docker run -d -p 8080:80 --name mywebserver nginx
+
+Testando a porta nc localhsot 8080 # Abre uma conexão TCP para a porta 8080 do host.
+>> curl localhost:8080 # Faz uma requisição HTTP ao serviço disponível na porta 8080.
+
+Perform container management using commands such as podman and skopeo
+--------------------------------
+With Skopeo, you can manage container images and repositories directly without needing to ddownload them onto your local disk
+
+Installing Skopeo # Before you begin, ensure that Skopeo is installed on your system. If it is not installed yet. You can set up with YUM
+>> sudo yum install skopeo
+
+Inspecting Container Repositories # Skopeo allows you examine remote container repositories without using local disk space.
+>> skopeo inspect docker:/registry.fedoraproject.org/fedora:latest/
+
+Inspecting Container Configurations # Beyond repositor details, Skopeo can also inspect the configuration of a container image. By using the --config flag with skopeo inspect 
+>> skopeo inspect --config docker://registry.fedoraproject.org/fedora:latest | jq
+
+Copying Between Registries # To transfer an image from a public repository to na internal enterprise registry, use the following command
+>> skopeo copy docker://quay.io/buildah/stable docker://registry.kodekloud.com/buildah
+
+Copying from na OCI Layout Directory # If you need to copy na image from a local OCI layout directory to another local directory, this command will do the trick
+>> skopeo copy oci:busybox_ocilayout:latest dir:myemptydirectory
+
+
+Deleting Container Images # Removing an image from a repository is straightforward with Skopeo’s delete command. Simply specify the image address to delete it:
+>> skopeo delete docker://localhost:5000/imagename:latest
+
+Synchronizing Registries # For maintaining consistency between registries, Skopeo offers synchronization feature. This is especially beneficial when managing a local container registry that  mirrors a remote repositor. For example, to sync a remote registry with a local directory, run:
+>> skopeo sync --src docker --dest dir registry.kodekloud.com/busybox /media/usb
+
+Configure a container to start automatically as a systemd service and attach persistent storage
+---------------------------------
+Learn to configure a container for automatic startup as systemd servisse with persistente storage for serving static content from your local machine
+
+Update the container-tools Module Stream # Before you begin, change the container tools module stream. Follow these steps
+>> sudo yum module reset container-tools
+
+Install the updated container-tools stream
+>> sudo yum module install container-tools:3.0
+
+Prepare Directories for systemd Service and Persistent Storage # Configure your environment to run the container as a non-root user. First, create the necessary directories in your home directory:
+>> mkdir -p ~/.config/systemd/user
+>> mkdir ~/container_storage
+
+Create and Test the Container # Next, create a container that will run a web server by pulling a web server image from Red Hat’s registry. Run the container in detached mode with the following command:
+>> podman run -d --name container_service -p 1025:8080 -v ~/container_storage:/var/www/html:Z registry.access.redhat.com/rhsc1/httpd-24-rhel
+
+Generate a Systemd Unit File for the Container # Now that your container is running correctly, generate a systemd unit file for it. Follow these steps:
+1. Change directory to your-level systemd configuration directory
+>> cd ~/.config/systemd/user
+2. Generate the systemd unit file using podman
+>> podman generate systemd --name container_service --new # This command creates a unit file named similarly to container-container_service.service.
+
+Enable and Manage the Systemd Service
+Stop and remove the container
+>> podman kill container_service
+>> podman rm container_service
+
+Allow the user to run services even when not logged in (enable user linger):
+>> loginctl enable-linger <user>
+
+Reload the systemd user daemon and enable the service to start immediately and on boot
+>> systemctl --user daemon-reload
+>> systemctl --user enable --now container-container_service.service
+
+Reboot your system to verify that the container starts automatically. Once rebooted, test the web server again:
+>> curl 127.0.0.1:1025/kodekloud
+>> podman ps -a

@@ -1,0 +1,25 @@
+Documentos de Marketing => Documento de formalização comercial entre duas empresas (! TODOS OS DOCUMENTOS DE COMPRA E VENDA !)
+[Papel C/ Engrenagem (Configurações do formulário)]
+--(Formato da Tabela)---
+ --TODOS OS CAMPOS DO DADO FORMULÁRIO EM ABERTO => (ADD/MOVER/ATIVAR) os campos
+[Adicionar & ... >]
+ --(Adicionar & novo)-- // Grava e abre um doc do zero
+ --(Adicionar & visualizar)-- // Grava e abre o mesmo doc novamente
+ --(Adicionar & fechar)-- // Grava e fecha direto
+
+[CATEGORIA]
+  |--[PEDIDO DE COMPRA] => Formalização entre duas empresas em que uma tem uma intenção de COMPRA
+  |     {Fornecedor(CÓDIGO), Número Item(Código) Descrição Item, Comprador, Observações, Quantidade, Preço unitário, %Desconto //...}
+  |--[PEDIDO DE VENDA] => Formalização entre duas empresas em em que uma tem uma intenção de VENDA
+	{Cliente(CÓDIGO), Número Item(Código) //...}
+
+---------------------------------------------------------------------
+| DocNum => Campo identificador na base de dados para os documentos |
+---------------------------------------------------------------------
+| BTN DIREITO + gravar como esboço |=> Gravar como rascunho         |
+| /Compras/Relatórios de compras/Relatório de esboços de documento  |
+---------------------------------------------------------------------
+
+Cancelar vs Fechado
+ - Cancelar => Lancei o documento errado !
+ - Fechar => Lancei o documento correto, mas o documento não deve mais estar ativo !

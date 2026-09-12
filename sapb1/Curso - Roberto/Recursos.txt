@@ -1,0 +1,62 @@
+Recursos
+Insumos utilizados na produção do Skate
+| Código | Insumo | Qtde | Preço | Total |
+
+Cadastro de Máquinas, Mão de obra e outros recursos utilizados no processo produtivo
+// Administrar sua disponibilidade e capacidade para o processo de produção
+
+Três tipos de recurso
+ => Tipo de máquina
+ => Tipo de mão de obra
+ => Outro tipo
+
+Recursos/Cadastro de recurso
+[N do recurso]
+[Descrição do Recurso]
+[Tipo do recurso]
+ => Tipo de máquina
+ => Tipo de mão de obra
+ => Outro tipo
+[Grupo de Recursos]
+	|=> Definir Novo ?
+		[Nome do grupo do recurso]
+		[Tipo de recurso]
+		[Lista dos custos]
+[Texto da Unidade de Medida] //Nome da Unidade produzida por tempo
+	|====== EX:. Ciclo
+[Unidades do recurso por período de tempo] //Quanto é produzido por tempo
+[Tempo por unidades de recursos] //A Unidade é produzida e tanto em tanto por tempos
+
+--(Dados de planejamento)--
+// Planejar o total de tempos, marções usados por dia
+
+Planejamento da capacidade de recursos
+ - Planejar e monitorar a capacidade de produção
+ - Visibilidade de capacidade disponível para evitar gargalos e otimizar o plano de produção
+  
+ [-(Etapa 1)-] // Planejar capacidade semanal
+       ||
+ [-(Etapa 2)-] // Gerar capacidade diária interna e de execução individual para um período
+	||
+ [-(Etapa 3)-] // Visualizar a capacidade disponível para o recurso
+
+Roteiro da Produção
+--------------------------------------------
+|Etapa do roteiro|Componentes |Total de Dias|
+---------------------------------------------
+|Etapa 1	 |Recurso/Item| 2 dias      |
+---------------------------------------------
+|Etapa 2	 |Recurso/Item| 2 dias      |
+---------------------------------------------
+|Etapa 3	 |Recurso/Item| 2 dias      |
+---------------------------------------------
+- Uma ordem de produção com roteiro contém várias etapas de roteiro
+- Cada etapa tem seus próprios itens e recursos e calcula suas próprias datas
+
+Recursos/Definir capacidades internas diárias/
+//Filtragem de tempos, depósitos, número de recursos, grupo de recurso e tipo de recurso
+//Seleção dos dias das semanas (O quais o recurso será utilizado)
+
+Recursos/Capacidade do recuros
+//Filtragem de tempos, depósitos, número de recursos, grupo de recurso e tipo de recurso
+//Grid de de disponibilidades de um recurso

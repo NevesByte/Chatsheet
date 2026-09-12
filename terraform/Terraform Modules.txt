@@ -1,0 +1,52 @@
+Terraform Modules
+
+Introduction to Modules
+ -  A module is a container for related resources that are used together. They are the primary way to package and reuse configurations
+   - Improved Organization: Break large configurations into logical units to easily reuse over and over again
+					     
+					"Each module is done in this way"
+						 // Modules ---//
+						 | main.tf     |
+						 | variable.tf |
+					    _____| outputs.tf  |
+					    ||-----------------|
+________________________________________( Modules )________________________________________
+[--(markting application)--] <===> [Module 1 (TLS Certificate)] <===> [--(GenAI Service)--]
+[--(markting application)--] <===> [Module 2 (Load Balancer)  ] <===> [--(GenAI Service)--]
+[--(markting application)--] <===> [Module 3 (Message Queue)  ] <===> [--(GenAI Service)--]
+-------------------------------------------------------------------------------------------
+
+Module Block
+ (Parent Module vs Child Module)
+ - The module block allows you t reuse and organize Terraform configuration by calling pre-defined modules, which will simplify infrastructure management. modules allow you to group resources into reusable components, such as a network or database module.
+ - A parent (calling) module references and configures other modules, while child module is the resuable infrastructure component being called
+ - Modules can be retrieved from a registry, a repo, or stored locally
+
+[Parent Modules]
+	|===> [Child Module]
+	|===> [Child Module]
+	|===> [Child Module]
+
+Parent/Root/Calling Module
+module "vpc" {
+  source = "whe is this module located ? Registry, Locally ?"
+  version = "4.0.1"
+  // variables ...
+}
+
+Child Module
+variable "<same varaible indentifier from definitions in Parent Module>"{
+  type = <type>
+  value = <value>
+}
+
+output "<same output indentifier from definitions in Parent Module>" {
+  //instructions here
+}
+//In the parent module
+
+output "<parent output identifier>" {
+  //Access the instructions from child
+  module.prod_vpc."<child output identifier>"
+}
+

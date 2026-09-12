@@ -1,0 +1,179 @@
+Managing Resource Behavior
+
+Controlling Resource Order with Explicit Dependencies 
+
+depends-on Meta-Argument # Ensuring Resources Are Create in the Right Order
+ - Explicitly Define Dependencies: Terraform may not automatically detect or know about dependencies needed for your deployment
+ - Ensure Correct Provisioning Order: Useful for resources that rely on others to exist first
+ - Prevent Race Conditions: Complex deployments may require one resource to be created before another
+
+resource "aws_db_instance" "db" {
+   // configs...
+}
+
+resource "aws_instance" "app_server" {
+  // configs...
+  depends_on = [aws_db_instance.db]
+}
+
+Dependencies
+ - Implicit Dependency: is when one resource references another resource´s attribute. When tou use an expression like aws_instance.web.id, Terraform knows it must create the referenced resource first - no manual configuration needed.
+
+ - Explicit Dependency: Sometimes resources need to be created in a specific order, but there´s no attribute to create an implicit depencency. In these cases, you use the depends_on argument to manually create an explicit dependency to tell Terraform "create this other thing first.
+
+Lifecycle Meta-Argument # Controlling How Terraform Manages Resources
+ - Customizes how Terraform Manages Resources: Change the default behavior during your Terraform workflow
+ - You can protect resources or avoid changes: Customizes how Terraform creates, updates, and destroys specific resources
+ - Uses the lifecycle block inside of your resource
+    - options include prevent_destroy,
+    - create_before_destroy
+    - ignore_changes
+
+Lifecycle Options
+ - create_before_destroy
+   - Tells Terraform to create the replacement resource before destroying the old one
+   - Essential for zero-downtime updates when resources must be replaced
+ resource "aws_instance" "web" {
+   ami = "ami-12345"
+   instance_type = "t2.micro"
+   
+   lifecycle {
+     create_before_destroy = true
+   }
+ }
+
+ - prevent_destory
+   - Blocks Terraform from destroying the resource
+   - Provides protection against accidental deletion of critical infrastructure like databases
+ resource "aws_db_instance" "prod" {
+   identifier = "production-db"
+   //...
+   
+   lifecycle {
+     prevent_destroy = true
+   }
+ }
+
+ - igonore_changes
+   - Tells Terraform to ignore changes to specific attributes
+   - Perfect when external systems modify resources outside of Terraform
+ resource "aws_instance" "app" {
+   ami = "ami-12345"
+   
+   tags = {
+     Name = "app-server"}
+ 
+   lifecycle {
+     ignore_changes = [tags]
+   }
+ }
+
+ - replace_triggerd_by
+   - Forces resource replacement when specified resources or attributes change
+   - Useful for dependencies that don´t trigger automatic replacement
+ resource "aws_instance" "web" {
+   ami = "ami-12345"
+   
+   lifecycle {
+     replace_triggered_by = [
+       aws_security_group.web
+     ]
+   }
+ }
+
+ - precondition
+   postcondition 
+   - Validate resource state before/after operations
+   - Advanced validation for complex deployments
+ resource "azurerm_virtual_machine" "web" {
+   name = "web-vm"
+   location = var.location
+   vm_size = var.vm_size
+
+   lifecycle {
+     precondition {
+       condition = var.vm_size != "Basic_A0"
+       error_message = "Basic_A0 is depracated"
+     }
+   }
+ }
+
+Validating Your Configuration # Terraform has four validation machanisms, each serving different purposes
+ - Variable Validation # Verify your configuration parameters when Terraform creates a plan
+  - Verify input variables meet specific format requirements
+  - Verify input values fall within a acceptable ranges
+  - Prevent Terraform operations if a variable is misconfigured
+  - Failure results is displaying the configured error_message, and stops the operation from proceeding
+
+Think of these as defensive layers protecting your infrastructure at different stages
+
+Order of Operations
+Variable Validation => Preconditions => Postconditions => Checks
+
+ variable "location" {
+   type = string
+   description = "Azure region where resources will be deployed"
+   
+   validation {
+     condition = contains ([
+     "eastus",
+     "westus2",
+     "centralus"], var.location)
+     error_message = "Location must be one ..."
+   }
+ }
+
+ - Preconditions # Verify your resources before Terraform creates them
+   resource "azurerm_app_service" "webapp" {
+     name = var.app_service_name
+     location = var.location
+     resource_group_name = var.resource_group_name
+
+     lifecycle {
+       precondition {
+         condition = contains(data.azurerm_subnet.app_subnet.service_endpoints, 		 "Microsoft.Web")
+         error_message = "[x ERROR] ..."
+       }
+     }   
+   }
+
+ - Postconditions # Verify your resources after Terraform creates them
+   resource "google_compute_instance" "web_server" {
+     name = var.instance_name
+     machine_type = var.machine_type
+     zone = var.zone
+
+     boot_disk {
+       initialize_params {
+	 image = var.bott_image
+       }
+     }
+     
+     lifecycle {
+       postcondition {
+         condition = self.network_interface[0].access_config[0].nat_ip != ""
+         error_message = "[x] ERROR:. ..."
+       }
+     }
+   }
+   // - 'Self' retrieve the resource, which are using 'self'  
+
+ - Checks [via check Blocks] # Validate your infrastructure outside of the typical resource lifecycle
+    - Validate resources, data sources, variables, or outputs in your configuration
+    - Validate the behavior of your infrastructure as a whole
+    - Verify infrastructure configuration without blocking operations
+    - The check block executes as the last step of lan or apply operation, after Terraform has planned or provisioned your infrtructure
+    - When a check block´s assertion fails, Terraform reports a warning and continues executing the current operation
+    - ! Check blocks are standalone, top-level blocks in your .tf files - they are NOT nested inside resources, data sources, or any other block type !
+
+  check "web_health" {
+    data "http" "web_health_endpoint" {
+      url = "https://my-awesome.website.com/health"
+    }
+
+    assert {
+      condition = data.http.web_health_endpoint.status_code == 200
+      error_message = "[x] ERROR:. ... //MESSAGE"
+    }
+  }
+

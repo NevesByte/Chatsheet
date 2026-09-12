@@ -1,0 +1,68 @@
+CRM 
+[Marketing]============> [Funil de Vendas] ==> [Orçamento / Cotação de Venda] ==> [Pedido de Venda]
+  ||=> Google Ads
+  ||=> Facebook
+  ||=> RD Station
+
+Funil de Venda
+ => Lead // Identificar o lead
+ => Avaliação // Estudar o lead
+ => Preparação de proposta
+ => Reunião // Reunião com lead
+ => Contrato // Contas a RECEBER !
+
+/Oportunidades/Oportunidades de Venda
+Cadastro de oportunidades venda com acompanhamento e geração de relatórios
+//Criar um cliente pontencial
+[+ / -] Vendas || [+ / -] Compras
+[Código do Parceiro de Negócio]
+
+--(ABA: Potencial)--
+[Tempo que pode converter o lead em cliente]
+[Valor Potencial da Venda]
+[Níveis de Interesse]
+[Interessado em:]
+	||=> Item1, Item2, Item3
+
+--(ABA: Parceiros)--
+[Nome da Empresa]
+
+--(ABA: Etapas)--
+[Categoria da Etapa de Conversão + Data]
+
+--(ABA: Concorrentes)--
+[Nome da Empresa]
+[Potencial (Ameaça)]
+
+--(ABA: Geral)--
+[+ / -] Venci || [+ / -] Perdeu
+[Observações (Motivos do Resultado)]
+
+--(ABA: Geral)--
+[Canal] // Canal da oportunidade
+[Observações]
+
+/Oportunidades/Relatório de Oportunidades
+//Diversos relatórios
+
+/Administração/Definição/Oportunidades/Níveis de Oportunidades
+Cadastro dos níveis com as porcentagens de conversão da venda
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,233 @@
+Manage Security
+
+Configure key-based authentication for SSH
+-----------------------
+Esta parte ensina a proteger e administrar o acesso remoto via SSH usando configuração do servidor, configuração do cliente e autenticação baseada em chaves SSH
+
+Configuração do servidor # Aqui você visualiza o comportamento do serviço SSH no servidor, como porta, interfaces de escuta, login do root e autenticação por senha
+
+>> sudo vi /etc/ssh/sshd_config
+Port 22 # Define a porta tcp utilizado pelo servidor SSH
+AddressFamily any # Permite que o SSH utiliza o IPv4 e IPv6
+AddressFamily inet4 # Permite que o SSH utiliza o IPv4
+AddressFamily inet6 # Permite que o SSH utiliza o IPv6
+ListenAddress 0.0.0.0 # Faz o SSH utilizar somente IPv4 em todos as interfaces de rede do servidor
+PermitRootLogin yes # Permite que o usuário root faça login através do SSH
+PasswordAuthentication yes # Permite autenticação SSH utilizando senhas
+
+Configuração específica para usuários # O bloco Match permite aplicar configurações SSH diferentes para usuários ou condições específicas
+Match User <user>
+	PasswordAuthentication no	
+
+Aplicando alterações no SSH # Depois de alterar a configuração do servidor SSH, é necessário recarregar o serviço para que as novas configurações sejam aplicadas
+>> sudo sshd -t #Verifica se a configuração do servidor SSH possui erros de sintaxe
+>> sudo systemctl realod sshd.service # Recarrega a configuração do SSH sem interromper as conexões existentes
+
+Configuração do cliente SSH # O arquivo ~/.ssh/config permite configurar como o seu computador cliente deve se conectar aos servidores SSH
+>> vi ~/.ssh/config # Edita o arquivo de configuração SSH espcífico do usuário atual
+Host centos # Apelido centos para conexão ssh
+	Hostname 10.11.12.9 # Define o endereço IP real do servidor SSH
+	Port 22 # Define a porta para se conectar ao servidor
+	User aaron # Define o usuário utilizado automaticamente na conexão
+>> ssh centos
+>> ssh aaron@10.11.12.9
+
+Criação das chaves SSH # A autenticação por chave usa um par de chaves, sendo uma privada mantida em segredo e uma pública instalada no servidor
+>> ssh-keygen # Gera um par de chaves SSH para autenticação
+ 	|-- ~/.ssh/id_rsa # Armazena a chave privada RSA e nunca deve ser compartilhada
+	|-- ~/.ssh/id_rsa.pub # Armazena a chave pública RSA que pode ser copiada para os servidores
+
+Copiando a chave pública para o servidor # A chave pública do cliente precisa ser adicionada ao usuário do servidor para permitir autenticação sem senha
+>> ssh-copy-id aaron@10.11.12.9 # Copia a chave pública do usuário local para o arquivo authorized_keys do usuário remoto
+>> vi ~/.ssh/authorized_keys # Edita manualmente a lista de chaves públicas autorizadas para o usuário
+	//Adiciona o conteúdo de: id_rsa.pub
+
+Permissões dos arquivos SSH # O SSH exige permissões adequadas nos arquivos de autenticação para impedir que outros usuários tenham acesso indevido às chaves
+>> chmod 700 ~/.ssh # Permite que somente o proprietário tenha acesso ao diretório .ssh
+>> chmod 600 ~/.ssh/id_rsa # Protege a chave privada permitindo acesso somente ao proprietário
+>> chmod 644 ~/.ssh/id_rsa.pub # Permite que a chave pública seja lida por outros usuários sem permitir sua alteração
+
+Arquivo known_hosts # O know_hosts armazena as identidades/chaves dos servidores SSH que o cliente já conheceu
+>> ssh-keygen -R 10.11.12.9 # Remove do arquivo known_hosts a chave anteriormente registrada para endereço informado
+
+Conectado ao servidor # Depois de configurar a chave pública no servidor, o cliente pode autenticar utilizando a chave privada sem precisar fornecer a senha da conta
+>> ssh aaron@10.11.12.9 # Estabelece uma conexão SSH com o servidor 10.11.12.9 utilizando o usuário aaron
+>> ssh centos # Se configurou no ~/.ssh/config
+
+Configuração global do cliente SSH # O arquivo ssh_config controla as configurações padrão utilizadas pelo cliente SSH do sistema
+>> sudo vi /etc/ssh/ssh_config
+
+Configuração complementar com ssh_config.d # O diretório ssh_config.d permite adicionar arquivos de configuração do cliente SSH sem modificar diretamente o arquivo principal
+>> sudo vi /etc/ssh/ssh_config.d/99-our-settings.conf # Cria ou edita um arquivo adicional de configuração do cliente SSH
+
+List and Identify SELinux file and process contextos
+-------------------------
+SELinux adiciona uma camada de controle de acesso baseada em contextos de segurança, determinando quais usuários, processos e arquivos podem realizar determinadas ações no sistema
+
+Estrutura de um contexto SELinux # Todo objeto protegido pelo SELinux recebe um contexto que identifica o usuário SELinux, a role, o tipo e o nível de segurança
+Um contexto pode aparecer assim:
+
+unconfined_u:object_r:user_home_t:s0
+// User     // Role  // Type     // Level
+    ||		||       ||	     ||=> Define o nível de segurança MLS/MCS associado ao objeto
+    ||          ||	 ||=> Define o tipo SELinux do objeto e é um dos principais elementos usados nas regras de acesso
+    ||          ||=> Define a role SELinux associada ao objeto
+    ||=> Identifica o usuário SELinux associado ao contexto
+
+SELinux User # O SELinux User representa uma identidade de segurança que pode estar associada a um usuário Linux e determina quais roles esse usuário pode utilizar
+developer_u # Representa um usuário SELinux chamado developer_u
+ghest_u # Representa um usuário SELinux destiando a usuários com privilégios restritos
+root # Representa o usuário Linux root na associação de usuários SELinux
+
+SELinux Roles # A role determina quais domínios ou contextos um usuário pode assumir, funcionando como uma camada intermediária entre o usuário SELinunx e os tipos/domínios permitidos
+ghest_r # Representa uma role SELinux destinada a usuários convidados
+staff # Representa uma role normalmente utilizada para usuários administrativos comuns
+sysadm_r # Representa uma role destinada a tarefas administrativas do sistema
+system_r # Representa uma role normalmente utilizada por processos e componentes do sistema
+unconfined_r # Representa uma role associada a usuários ou processo que possuem poucos restrições SELinux
+
+Relação entre User => Role => Type # O SELinux utiliza essas identidades em conjunto para determinar quais ações um usuário ou processo está autorizado a executar
+SELinux User => Role => Domain/Type => Permissões
+
+SELinux Tipos e Domínios
+ Type => Identifica arquivos, diretóriso e outros objetos
+ Domain => Aplicado aos processos
+
+SELinux Level # Serve para definir o nível de segurança de um usuário, processo ou arquivo, principalmente quando são usados MLS (Multi-Level Security) ou MCS (Multi-Category Security)
+MLS (Multi-Level Security)
+s0 → Público
+s1 → Confidencial
+s2 → Secreto
+s3 → Top Secret
+
+MCS (Multi-Category Security)
+<Nível>:<Categoria>
+
+As três ideias fundamentais do SELinux
+Restrição entre usuários, roles e tipos # Somente usuários autorizados podem assumir determinadas roles e acessar determinados tipos
+
+Privilégio necessário # Usuário e processos autorizados recebem somente as permissões necessárias para executar suas funções 
+
+Limitações de ações # Mesmo um usuário ou processo autorizado só pode executar as ações permitidas pelas políticas SELinux
+
+Visualizando contexto de arquivos
+>> ls -Z # Lista arquivos mostrando seus respectivos contextos SELinux
+
+Visualizando contexto de um processo # O os pode mostrar o contexto SELinux associado a cada processo em execução
+>> ps axZ # Lista os processos em execução juntamente com seus contextos SELinux
+system_u:system_r:sshd_t:s0
+
+Contexto SELinux do usuário atual # O id -Z mostra o contexto SELinux associado à sessão do usuário atual
+>> id -Z // Exibe o contexto SELinux do usuário atualmente conectado
+
+Listando os SELinux Users # E O semanage user -l mostra os usuários SELinux configurados e as roles que eles podem utilizar
+>> sudo semanage user -l # Lista os usuários SELinux, suas roles permitidas e seus níveis de segurança
+Exemplo:
+SELinux User    MLS/MCS Level    SELinux Roles
+------------------------------------------------
+guest_u         s0               guest_r
+staff_u         s0               staff_r sysadm_r
+system_u        s0               system_r
+unconfined_u    s0               system_r unconfined_r
+
+Listando os mapeamentos de login # O semanage login -l mostra como usuários Linux são associados a usuários SELinux
+>> sudo semanage login -l # Lista o mapeamento entre usuários Linux e usuários SELinux
+>>sudo semanage login -a -s staff_u joao # Cria o mapeamento do usuário Linux joao para o SELinux User staff_u.
+
+Verficando o modo do SELinux # O getenforce informa se o SELinux está aplicando as políticas, apenas registrando violações ou desativado
+>> getenforce # Mostra o modo atual de operação do SELinux
+Pode retornar...
+Enforcing // O SELinux está ativo e bloqueia ações que violam as políticas
+Permissive // O SELinux registra violações, mas não bloqueia as ações
+Disabled // O SELinux está desativado
+
+Setando um valor temporariamente no modo de aplicaç~eos de politicas
+>> sudo setenforce
+
+Altearando os Valores das Labels
+sudo chcon -<opt-config> <new-config> <file>
+
+Change Kernel Runtime Parameters, Persistent and Non=Persistent
+------------------------
+Os parâmetros do kernel controlam o comportamento do sistema Linux em tempo de execução e podem ser alterados temporariamente ou configurados de forma persistente para continuarem após uma reinicialização
+
+O que é um Kernel Runtime Parameter # São configurações do kernel que podem ser consultadas e alteradas enquanto o sistema está funcionando, principalmente através do sysctl
+>> net.ipv6.conf.default.disable_ipv6 # Esse parâmetro controla se o IPv6 fica desabilitado por padrão em novas interfaces
+
+Encontrando parâmetros específicos # Você pode filtrar a enorme quantidade de parâmetros disponíveis para encontrar apenas aqueles relacionados a determinado subsistema
+>> sysctl -a | grep vm # Lista os parâmetros do kernel relacionados a vm, que controla diversas configurações de memória virtual
+vm.swappiness
+vm.overcommit_memory
+vm.dirty_ratio
+...
+o | envia a saída do sysctl para o grep, que filtra somente as linhas contendo vm
+
+Configuração persistente # Para fazer uma configuração sobreviver a reinicializações, você pode armazenar os parâmetros em arquivos .conf carregados pelo sistema
+/etc/sysctl.d/
+
+Criando uma configuração
+>> sudo vi /etc/sysctl.d/swap-less.conf # Cria ou edita um arquivo de configuração persistente para parâmetros do kernel
+EX:. >> vm.swappiness = 0 # Define o parâmetro vm.swappiness como 0, reduzindo a tendência do kernel de utilizar swap
+
+Aplicando a configuração imediatamente
+>> sudo sysctl -p /etc/sysctl.d/swap-less.conf # Carrega imediatamente no kernel os parâmetros definidos no arquivo especificado
+
+Temporário
+>> sudo sysctl -w parametro=valor
+// Alteração imediata, se fazer o reboot pode perder
+
+Permanente
+>> vim /etc/sysctl.d/arquivo.conf
+>> sysctl -p arquivo.conf
+
+Restore default file contexts
+---------------------
+
+Manage and configure containers # O objetivo é configurar o Apache para servir arquivod de um diretório personalizado e fazer o SELiux reconhecer esses arquivos como conteúdo permitido para o httpd
+
+Instalar e configurar o Apache
+>> sudo yum install httpd # Instala o servidor web Apache (httpd)
+>> sudo vi /etc/httpd/conf/httpd.conf # Edita o arquivo principal principal de configuração do Apache
+Listen 80 # Configura o Apache para escutar na porta TCP 80
+>> sudo systemctl start httpd.service # Inicia o serviço Apache
+>> sudo systemctl status httpd.service # Mostra o estado atual do serviço Apache
+>> sudo journalctl -ex # Exibe registros detalhados do systemd para ajudar a diagnosticar erros recentes
+
+Investigando bloqueios do SELinux # Se o Apache estiver bloqueado pelo SELinux, podemos consultar os eventos de auditoria para descobrir qual ações foi negada
+>> sudo -i # Abre um shell
+>> ausearch -c "httpd" --raw | audit2allow -M my-httpd # Analisa os eventos de auditoria do httpd e gera uma política SELinux personalizada chamada my-httpd
+Gera-se esses dois:
+> my-httpd.pp
+> my-httpd.te
+>> semodule -i my-httpd.pp # Instala o módulo SELinux personalizado my-httpd.pp na política ativa
+>> systemctl start httpd.service # Inicia novamente o Apache
+>> systemctl status httpd.service # Verifica se o Apache iniciou corretamente
+Testando o Apache # O curl permite verificar se o Apache está respondendo através da porta configurada
+>> curl 127.0.0.1:80 # Faz uma requisição HTTP para o Apache local na porta 88
+Criando um DocumentRoot personalizado # Agora o Apache será configurado para servir páginas a partir de /kodekloud em vez do diretório padrão
+>> sudo vi /etc/httpd/conf/httpd.conf # Edita novamente a configuração do Apache
+>> DocumentRoot "/kodekloud" # Define o /kodekloud comom diret´roio principal onde o Apache buscará os arquivos do site 
+>> <Directory "/kodekloud"> # Define regras de acesso específicas para o diretório /kodekloud
+
+Criando o conteúdo do site # Agora criamos fisicamente o diretório e um arquivo HTML que será servido pelo Apache
+>> mkdir /kodekloud
+>> "test" > /kodekloud/kodekloud.html # Cria o arquivo kodekloud.html contendo o conteúdo test
+>> sudo cat /kodekoud/kodekloud.html
+
+Reiniciando e testando 
+>> systemctl restart httpd.service # Reinicia o Apache para aplicar as alterações de configuração # Reinicia o Apache para aplicar as alteraç~es de configuração
+>> curl 127.0.0.1:80/kodekloud # Faz uma requisição para o arquivo kodekloud.html através do Apache
+
+Verificando o contexto SELinux # O problema ocorre porque arquivos criados manualmente em /kodekloud podem possuir um TYPE SELinux que não permite que o Apache os sirva
+>> ls -laZ /kodekloud/ # Lista os arquivos mostrando seus contextos SELinux
+// unconfined_u:object_r:default_t:s0 kodekloud.html
+
+Definindo o contexto persistente # semanage fcontext cria uma regra permanente dizendo ao SELinux qual contexto os arquivos desse diretório devem possuir
+>> semanage fcontext -a -t httpd_sys_content_t "/kodekloud/(/.*)?" 
+
+Aplciando o contexto
+>> restorecon -R /kodekloud/ # Restaura os contextos SELinux dos arquivos de /kodekloud de acordo com as regras configuradas
+>> ls -laZ /kodekloud/
+
+Testando novamente
+>> curl 127.0.0.1:80/kodekloud.html # Faz uma requisição ao arquivo para confirmar que o Apache consegue servi-lo corretamente

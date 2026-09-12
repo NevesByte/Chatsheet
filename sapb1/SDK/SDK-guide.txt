@@ -1,0 +1,1111 @@
+GUIA TECNICO - SAP BUSINESS ONE SDK
+UI API E DI API COM EXEMPLOS EM C#
+
+Este arquivo explica, de forma organizada, os principais exemplos da UI API e da DI API do SAP Business One SDK.
+
+A ideia e servir como material de estudo: o que cada exemplo faz, quando usar, um codigo minimo em C# e cuidados praticos.
+
+
+============================================================
+1. VISAO GERAL DO SAP BUSINESS ONE SDK
+============================================================
+
+O SAP Business One SDK e usado para criar add-ons e integracoes para o SAP Business One.
+
+Ele possui duas APIs principais:
+
+1. UI API - SAPbouiCOM
+   Usada para mexer na interface do SAP Business One.
+   Exemplos:
+   - Criar telas novas.
+   - Adicionar botoes.
+   - Criar menus.
+   - Capturar eventos de clique.
+   - Manipular forms do proprio SAP.
+   - Mostrar mensagens no StatusBar.
+
+2. DI API - SAPbobsCOM
+   Usada para mexer nos dados e regras de negocio do SAP.
+   Exemplos:
+   - Criar cliente.
+   - Criar item.
+   - Criar pedido de venda.
+   - Criar nota fiscal.
+   - Consultar objetos.
+   - Criar campos de usuario.
+   - Trabalhar com XML.
+
+Regra simples:
+
+Use UI API quando quiser mexer na TELA.
+Use DI API quando quiser mexer nos DADOS.
+
+
+============================================================
+2. CONEXAO BASICA COM A UI API
+============================================================
+
+Conceito:
+A UI API precisa se conectar ao SAP Business One que ja esta aberto.
+O objeto principal da UI API e o SAPbouiCOM.Application.
+
+Exemplo:
+
+SAPbouiCOM.Application app;
+
+void ConectarUI(string connectionString)
+{
+    SAPbouiCOM.SboGuiApi gui = new SAPbouiCOM.SboGuiApi();
+    gui.Connect(connectionString);
+    app = gui.GetApplication();
+}
+
+Observacoes:
+- O SAP Business One precisa estar aberto.
+- O connectionString normalmente vem por argumento quando o add-on e iniciado pelo SAP.
+- Depois que voce tem o objeto app, consegue criar forms, menus, eventos e mensagens.
+
+============================================================
+3. CONEXAO BASICA COM A DI API
+============================================================
+
+Conceito:
+A DI API conecta diretamente na empresa do SAP Business One.
+O objeto principal e o SAPbobsCOM.Company.
+
+Exemplo:
+
+SAPbobsCOM.Company company = new SAPbobsCOM.Company();
+
+void ConectarDI()
+{
+    company.Server = "SERVIDOR";
+    company.CompanyDB = "NOME_DA_EMPRESA";
+    company.UserName = "manager";
+    company.Password = "senha";
+    company.DbServerType = SAPbobsCOM.BoDataServerTypes.dst_MSSQL2019;
+
+    int erro = company.Connect();
+
+    if (erro != 0)
+    {
+        throw new Exception(company.GetLastErrorDescription());
+    }
+}
+
+Observacoes:
+- Nunca ignore o retorno de Connect().
+- Se retornar diferente de zero, algo deu errado.
+- Use GetLastErrorDescription() para entender o erro.
+- Teste sempre em base de homologacao antes de usar em producao.
+
+
+============================================================
+4. UI API - EXEMPLOS ORGANIZADOS
+============================================================
+
+
+------------------------------------------------------------
+4.1 Hello World
+------------------------------------------------------------
+
+Conceito:
+O exemplo mais simples da UI API. Serve para testar se o add-on esta conectado na tela do SAP.
+
+Codigo:
+
+app.MessageBox("Hello World");
+
+Observacoes:
+- Bom para testar se a conexao UI esta funcionando.
+- Evite usar MessageBox para tudo, pois trava a tela ate o usuario clicar.
+- Para avisos simples, prefira StatusBar.
+
+
+------------------------------------------------------------
+4.2 CatchingEvents
+------------------------------------------------------------
+
+Conceito:
+Eventos sao a forma de reagir ao que o usuario faz.
+Por exemplo: clicar em botao, abrir tela, fechar tela, mudar campo.
+
+Codigo:
+
+app.ItemEvent += App_ItemEvent;
+
+void App_ItemEvent(string formUID, ref SAPbouiCOM.ItemEvent evento, out bool bubbleEvent)
+{
+    bubbleEvent = true;
+
+    if (evento.EventType == SAPbouiCOM.BoEventTypes.et_ITEM_PRESSED &&
+        evento.BeforeAction == false)
+    {
+        app.StatusBar.SetText("Um botao foi clicado.");
+    }
+}
+
+Observacoes:
+- BeforeAction = true significa antes da acao acontecer.
+- BeforeAction = false significa depois da acao acontecer.
+- Use bubbleEvent = false somente quando quiser bloquear a acao do SAP.
+
+
+------------------------------------------------------------
+4.3 SimpleForm
+------------------------------------------------------------
+
+Conceito:
+Cria uma tela simples dentro do SAP Business One.
+
+Codigo:
+
+SAPbouiCOM.Form form = app.Forms.Add("FORM_TESTE", );
+form.Title = "Minha Tela";
+form.Width = 400;
+form.Height = 200;
+
+SAPbouiCOM.Item itemBotao = form.Items.Add("btnOK", SAPbouiCOM.BoFormItemTypes.it_BUTTON);
+itemBotao.Left = 20;
+itemBotao.Top = 20;
+itemBotao.Width = 100;
+
+SAPbouiCOM.Button botao = (SAPbouiCOM.Button)itemBotao.Specific;
+botao.Caption = "OK";
+
+form.Visible = true;
+
+Observacoes:
+- Cada form precisa ter um ID unico.
+- Cada item dentro do form tambem precisa ter ID unico.
+- Use nomes simples, como btnOK, txtNome, lblTitulo.
+
+
+------------------------------------------------------------
+4.4 WorkingwithXML
+------------------------------------------------------------
+
+Conceito:
+Permite criar telas ou menus usando XML.
+Em vez de montar tudo por codigo, voce carrega uma estrutura pronta.
+
+Codigo:
+
+string xml = System.IO.File.ReadAllText(@"C:\Addon\MinhaTela.xml");
+app.LoadBatchActions(xml);
+
+Observacoes:
+- Muito usado em add-ons maiores.
+- Facilita separar layout da logica.
+- Se o XML tiver erro, a tela nao carrega.
+
+
+------------------------------------------------------------
+4.5 AddingMenuItems
+------------------------------------------------------------
+
+Conceito:
+Adiciona uma opcao nova no menu do SAP Business One.
+
+Codigo:
+
+SAPbouiCOM.Menus menus = app.Menus;
+SAPbouiCOM.MenuItem menuPai = menus.Item("43520"); // Modulos
+
+SAPbouiCOM.MenuCreationParams p =
+    (SAPbouiCOM.MenuCreationParams)app.CreateObject(SAPbouiCOM.BoCreatableObjectType.cot_MenuCreationParams);
+
+p.Type = SAPbouiCOM.BoMenuType.mt_STRING;
+p.UniqueID = "MEU_MENU";
+p.String = "Meu Add-on";
+p.Enabled = true;
+
+menuPai.SubMenus.AddEx(p);
+
+Observacoes:
+- O UniqueID nao pode repetir.
+- Se tentar adicionar o mesmo menu duas vezes, pode dar erro.
+- Verifique se o menu ja existe antes de adicionar.
+
+
+------------------------------------------------------------
+4.6 MatrixAndDataSource
+------------------------------------------------------------
+
+Conceito:
+Matrix e uma tabela editavel da UI API.
+Normalmente ela trabalha ligada a um DataSource.
+
+Codigo:
+
+form.DataSources.UserDataSources.Add("dsNome", SAPbouiCOM.BoDataType.dt_SHORT_TEXT, 50);
+
+SAPbouiCOM.Item item = form.Items.Add("mat1", SAPbouiCOM.BoFormItemTypes.it_MATRIX);
+SAPbouiCOM.Matrix matrix = (SAPbouiCOM.Matrix)item.Specific;
+
+SAPbouiCOM.Column coluna = matrix.Columns.Add("col1", SAPbouiCOM.BoFormItemTypes.it_EDIT);
+coluna.TitleObject.Caption = "Nome";
+coluna.DataBind.SetBound(true, "", "dsNome");
+
+matrix.AddRow();
+
+Observacoes:
+- Matrix e mais trabalhosa que Grid.
+- Use Matrix quando o usuario precisa editar linhas.
+- Use Grid para exibicao de consulta.
+
+
+------------------------------------------------------------
+4.7 ComplexForm
+------------------------------------------------------------
+
+Conceito:
+Um form complexo mistura varios componentes: botoes, abas, matrix, campos, combos.
+
+Codigo:
+
+SAPbouiCOM.Form form = app.Forms.Add("FORM_COMPLEXO", SAPbouiCOM.BoFormTypes.ft_Fixed);
+form.Title = "Tela Complexa";
+
+form.Items.Add("txtNome", SAPbouiCOM.BoFormItemTypes.it_EDIT);
+form.Items.Add("btnSalvar", SAPbouiCOM.BoFormItemTypes.it_BUTTON);
+form.Items.Add("matItens", SAPbouiCOM.BoFormItemTypes.it_MATRIX);
+
+form.Visible = true;
+
+Observacoes:
+- Crie por partes.
+- Um metodo para campos.
+- Um metodo para botoes.
+- Um metodo para matrix.
+- Assim o codigo nao vira bagunca.
+
+
+------------------------------------------------------------
+4.8 EventsFilter
+------------------------------------------------------------
+
+Conceito:
+Filtro de eventos serve para o add-on receber apenas eventos importantes.
+Isso melhora desempenho.
+
+Codigo:
+
+SAPbouiCOM.EventFilters filtros = new SAPbouiCOM.EventFilters();
+SAPbouiCOM.EventFilter filtro = filtros.Add(SAPbouiCOM.BoEventTypes.et_ITEM_PRESSED);
+filtro.AddEx("FORM_TESTE");
+
+app.SetFilter(filtros);
+
+Observacoes:
+- Sem filtro, o add-on pode receber eventos demais.
+- Em add-ons grandes, filtro e praticamente obrigatorio.
+
+
+------------------------------------------------------------
+4.9 ProgressBar
+------------------------------------------------------------
+
+Conceito:
+Mostra progresso de uma operacao demorada.
+
+Codigo:
+
+SAPbouiCOM.ProgressBar barra = app.StatusBar.CreateProgressBar("Processando...", 100, false);
+
+for (int i = 0; i < 100; i++)
+{
+    barra.Value = i + 1;
+}
+
+barra.Stop();
+
+Observacoes:
+- Sempre chame Stop().
+- Use em importacoes, processamentos longos e integracoes.
+
+
+------------------------------------------------------------
+4.10 StatusBar
+------------------------------------------------------------
+
+Conceito:
+Mostra mensagens no rodape do SAP.
+
+Codigo:
+
+app.StatusBar.SetText(
+    "Operacao concluida.",
+    SAPbouiCOM.BoMessageTime.bmt_Short,
+    SAPbouiCOM.BoStatusBarMessageType.smt_Success
+);
+
+Observacoes:
+- Melhor que MessageBox para aviso rapido.
+- Tipos comuns: Success, Warning, Error.
+
+
+------------------------------------------------------------
+4.11 SystemFormManipulation
+------------------------------------------------------------
+
+Conceito:
+Permite mexer em telas padrao do SAP.
+Exemplo: adicionar botao em uma tela de cliente ou pedido.
+
+Codigo:
+
+SAPbouiCOM.Form form = app.Forms.ActiveForm;
+SAPbouiCOM.Item botao = form.Items.Add("btnExt", SAPbouiCOM.BoFormItemTypes.it_BUTTON);
+botao.Left = 20;
+botao.Top = 300;
+
+((SAPbouiCOM.Button)botao.Specific).Caption = "Extra";
+
+Observacoes:
+- Cuidado para nao quebrar telas padrao.
+- Evite remover ou alterar campos nativos.
+- Sempre teste em varias resolucoes e layouts.
+
+
+------------------------------------------------------------
+4.12 ModalForm
+------------------------------------------------------------
+
+Conceito:
+Uma tela modal obriga o usuario a resolver aquela tela antes de continuar.
+
+Codigo:
+
+SAPbouiCOM.Form form = app.Forms.Add("FORM_MODAL", SAPbouiCOM.BoFormTypes.ft_Modal);
+form.Title = "Confirmacao";
+form.Visible = true;
+
+Observacoes:
+- Use para confirmacoes importantes.
+- Nao use modal para tudo, pois atrapalha o usuario.
+
+
+------------------------------------------------------------
+4.13 Password Check
+------------------------------------------------------------
+
+Conceito:
+Cria um campo de senha para validar uma acao.
+
+Codigo:
+
+SAPbouiCOM.Item item = form.Items.Add("txtSenha", SAPbouiCOM.BoFormItemTypes.it_EDIT);
+SAPbouiCOM.EditText senha = (SAPbouiCOM.EditText)item.Specific;
+senha.IsPassword = true;
+
+Observacoes:
+- Nao grave senha em texto puro.
+- Se possivel, use autorizacoes do SAP em vez de senha propria.
+
+
+------------------------------------------------------------
+4.14 AddOnInstaller
+------------------------------------------------------------
+
+Conceito:
+Add-ons profissionais sao empacotados e instalados pelo gerenciador de add-ons do SAP.
+
+Codigo:
+
+// Normalmente nao e um codigo de runtime.
+// Envolve ARD, instalador e registro do add-on.
+
+Observacoes:
+- Teste instalacao, atualizacao e remocao.
+- Garanta que DLLs estejam na pasta correta.
+- Use versao clara do add-on.
+
+
+------------------------------------------------------------
+4.15 AddingMenusWithXML
+------------------------------------------------------------
+
+Conceito:
+Adiciona menus usando XML.
+
+Codigo:
+
+string xmlMenu = System.IO.File.ReadAllText(@"C:\Addon\Menus.xml");
+app.LoadBatchActions(xmlMenu);
+
+Observacoes:
+- Facilita instalar muitos menus.
+- Mantenha IDs padronizados.
+
+
+------------------------------------------------------------
+4.16 ActiveX
+------------------------------------------------------------
+
+Conceito:
+Permite integrar controles ActiveX em forms quando nao existe um controle nativo da UI API que atenda a necessidade.
+
+Codigo:
+
+SAPbouiCOM.Form form = app.Forms.Add("FORM_ACTIVEX", SAPbouiCOM.BoFormTypes.ft_Fixed);
+form.Title = "Exemplo ActiveX";
+form.Width = 700;
+form.Height = 500;
+form.Left = 200;
+form.Top = 100;
+
+SAPbouiCOM.Item item = form.Items.Add("activex1", SAPbouiCOM.BoFormItemTypes.it_ACTIVE_X);
+item.Left = 10;
+item.Top = 10;
+item.Width = 680;
+item.Height = 440;
+
+try
+{
+    // O controle ActiveX precisa estar registrado no ambiente e ser compatível
+    // com a versão do SAP Business One onde o add-on será executado.
+    // Em muitos cenarios, esse bloco é adaptado para o controle COM especifico usado.
+    // Exemplo conceitual:
+    // var ax = (SAPbouiCOM.ActiveX)item.Specific;
+    // ax.Control = ...;
+
+    app.StatusBar.SetText("Controle ActiveX preparado.",
+        SAPbouiCOM.BoMessageTime.bmt_Short,
+        SAPbouiCOM.BoStatusBarMessageType.smt_Success);
+}
+catch (Exception ex)
+{
+    app.StatusBar.SetText("Erro ao carregar ActiveX: " + ex.Message,
+        SAPbouiCOM.BoMessageTime.bmt_Short,
+        SAPbouiCOM.BoStatusBarMessageType.smt_Error);
+}
+
+form.Visible = true;
+
+Observacoes:
+- Use somente quando for realmente necessario, pois e uma abordagem mais delicada.
+- O controle ActiveX precisa estar instalado e registrado corretamente.
+- Pode gerar problemas de compatibilidade entre versoes do SAP e do componente COM.
+- Prefira controles nativos da UI API sempre que possivel.
+- Teste bem em homologacao antes de usar em producao.
+
+
+------------------------------------------------------------
+4.17 ChooseFromList
+------------------------------------------------------------
+
+Conceito:
+Abre uma lista de escolha padrao do SAP, como lista de clientes ou itens.
+
+Codigo:
+
+SAPbouiCOM.ChooseFromListCreationParams p =
+    (SAPbouiCOM.ChooseFromListCreationParams)app.CreateObject(SAPbouiCOM.BoCreatableObjectType.cot_ChooseFromListCreationParams);
+
+p.ObjectType = "2"; // Business Partner
+p.UniqueID = "CFL_BP";
+
+SAPbouiCOM.ChooseFromList cfl = form.ChooseFromLists.Add(p);
+
+Observacoes:
+- ObjectType "2" representa parceiro de negocio.
+- ObjectType "4" representa item.
+- Use filtros para limitar resultados.
+- Para fazer o relacionamento, e preciso associar o ChooseFromList ao item da tela que deve abrir a lista.
+- O trecho abaixo mostra a forma basica dessa associacao:
+
+```csharp
+SAPbouiCOM.Form form = app.Forms.Add("FORM_CFL", SAPbouiCOM.BoFormTypes.ft_Fixed);
+form.Title = "Exemplo ChooseFromList";
+form.Top = 50;
+form.Left = 50;
+form.Width = 500;
+form.Height = 300;
+
+SAPbouiCOM.Item itemBP = form.Items.Add("txtBP", SAPbouiCOM.BoFormItemTypes.it_EDIT);
+itemBP.Left = 20;
+itemBP.Top = 20;
+itemBP.Width = 200;
+itemBP.Height = 14;
+
+SAPbouiCOM.ChooseFromListCreationParams p =
+    (SAPbouiCOM.ChooseFromListCreationParams)app.CreateObject(
+        SAPbouiCOM.BoCreatableObjectType.cot_ChooseFromListCreationParams);
+p.ObjectType = "2";
+p.UniqueID = "CFL_BP";
+
+SAPbouiCOM.ChooseFromList cfl = form.ChooseFromLists.Add(p);
+
+// Relacionamento do item com o ChooseFromList
+SAPbouiCOM.ChooseFromListBase cflBase = (SAPbouiCOM.ChooseFromListBase)itemBP.Specific;
+// Em cenarios reais, o relacionamento e configurado conforme o tipo do campo
+// e o objeto da UI API utilizado para o controle.
+
+form.Visible = true;
+```
+
+
+------------------------------------------------------------
+4.18 TabOrder
+------------------------------------------------------------
+
+Conceito:
+Define a ordem em que o cursor passa pelos campos quando o usuario aperta TAB.
+
+Codigo:
+
+form.Items.Item("txtNome").TabOrder = 1;
+form.Items.Item("txtEmail").TabOrder = 2;
+
+Observacoes:
+- Ajuda muito na usabilidade.
+- Campos mais importantes devem vir primeiro.
+
+
+------------------------------------------------------------
+4.19 Grid
+------------------------------------------------------------
+
+Conceito:
+Grid mostra dados em tabela, geralmente resultado de consulta.
+
+Codigo:
+
+form.DataSources.DataTables.Add("dt");
+SAPbouiCOM.DataTable dt = form.DataSources.DataTables.Item("dt");
+dt.ExecuteQuery("SELECT CardCode, CardName FROM OCRD");
+
+SAPbouiCOM.Item item = form.Items.Add("grid1", SAPbouiCOM.BoFormItemTypes.it_GRID);
+SAPbouiCOM.Grid grid = (SAPbouiCOM.Grid)item.Specific;
+grid.DataTable = dt;
+
+Observacoes:
+- Evite consultas muito pesadas.
+- Nao use SQL direto para gravar dados no SAP.
+
+
+
+
+------------------------------------------------------------
+4.20 PrintEvent
+------------------------------------------------------------
+
+Conceito:
+Captura eventos de impressao.
+
+Codigo:
+
+app.PrintEvent += App_PrintEvent;
+
+void App_PrintEvent(ref SAPbouiCOM.PrintEventInfo info, out bool bubbleEvent)
+{
+    bubbleEvent = true;
+}
+
+Observacoes:
+- Use para auditoria.
+- Evite bloquear impressao sem motivo.
+
+
+------------------------------------------------------------
+4.21 FormSettings
+------------------------------------------------------------
+
+Conceito:
+Permite usar configuracoes do form, como layout e preferencias.
+
+Codigo:
+
+form.Settings.Enabled = true;
+
+Observacoes:
+- Util em forms que o usuario pode personalizar.
+- Nem todo tipo de form precisa disso.
+
+
+------------------------------------------------------------
+4.22 RightClick
+------------------------------------------------------------
+
+Conceito:
+Captura clique com botao direito do mouse.
+
+Codigo:
+
+app.RightClickEvent += App_RightClickEvent;
+
+void App_RightClickEvent(ref SAPbouiCOM.ContextMenuInfo info, out bool bubbleEvent)
+{
+    bubbleEvent = true;
+}
+
+Observacoes:
+- Bom para menus de contexto.
+- Verifique form e item antes de agir.
+
+
+------------------------------------------------------------
+4.23 DataEvent
+------------------------------------------------------------
+
+Conceito:
+Captura eventos de dados em forms, como Add, Update, Delete.
+
+Codigo:
+
+app.FormDataEvent += App_FormDataEvent;
+
+void App_FormDataEvent(ref SAPbouiCOM.BusinessObjectInfo info, out bool bubbleEvent)
+{
+    bubbleEvent = true;
+
+    if (!info.BeforeAction && info.ActionSuccess)
+    {
+        app.StatusBar.SetText("Dados salvos com sucesso.");
+    }
+}
+
+Observacoes:
+- Muito util para executar algo depois que documento e salvo.
+- Use ActionSuccess para confirmar que deu certo.
+
+
+------------------------------------------------------------
+4.24 Picker
+------------------------------------------------------------
+
+Conceito:
+Picker e uma forma generica de selecionar dados.
+No SAP B1, normalmente isso e feito com ChooseFromList.
+
+Codigo:
+
+// Exemplo pratico: usar ChooseFromList para selecionar cliente ou item.
+
+Observacoes:
+- Prefira o seletor nativo do SAP.
+- Evite criar telas de selecao do zero sem necessidade.
+
+
+============================================================
+5. DI API - EXEMPLOS ORGANIZADOS
+============================================================
+
+
+------------------------------------------------------------
+5.1 Basic Operations
+------------------------------------------------------------
+
+Conceito:
+Operacoes basicas sao criar, buscar, atualizar e remover objetos.
+
+Exemplo - criar cliente:
+
+SAPbobsCOM.BusinessPartners cliente =
+    (SAPbobsCOM.BusinessPartners)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oBusinessPartners);
+
+cliente.CardCode = "C0001";
+cliente.CardName = "Cliente Teste";
+cliente.CardType = SAPbobsCOM.BoCardTypes.cCustomer;
+
+if (cliente.Add() != 0)
+{
+    throw new Exception(company.GetLastErrorDescription());
+}
+
+Observacoes:
+- Sempre confira o retorno de Add() e Update().
+- Nunca grave direto no banco.
+
+
+------------------------------------------------------------
+5.2 Meta Data Operations
+------------------------------------------------------------
+
+Conceito:
+Cria tabelas e campos de usuario, como UDT e UDF.
+
+Exemplo - criar campo de usuario:
+
+SAPbobsCOM.UserFieldsMD campo =
+    (SAPbobsCOM.UserFieldsMD)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oUserFields);
+
+campo.TableName = "OCRD";
+campo.Name = "MeuCampo";
+campo.Description = "Meu Campo";
+campo.Type = SAPbobsCOM.BoFieldTypes.db_Alpha;
+campo.Size = 50;
+
+if (campo.Add() != 0)
+{
+    throw new Exception(company.GetLastErrorDescription());
+}
+
+Observacoes:
+- Crie metadados no instalador do add-on.
+- Antes de criar, verifique se ja existe.
+
+
+------------------------------------------------------------
+5.3 SBObob Functions
+------------------------------------------------------------
+
+Conceito:
+SBObob tem funcoes auxiliares do SAP Business One.
+
+Exemplo:
+
+SAPbobsCOM.SBObob bob =
+    (SAPbobsCOM.SBObob)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.BoBridge);
+
+SAPbobsCOM.Recordset rs = bob.GetLocalCurrency();
+
+Observacoes:
+- Use para funcoes prontas do SAP.
+- Para consultas simples, Recordset tambem pode ser usado.
+
+
+------------------------------------------------------------
+5.4 Serial and Batch Numbers
+------------------------------------------------------------
+
+Conceito:
+Usado para itens controlados por numero de serie ou lote.
+
+Exemplo - lote:
+
+SAPbobsCOM.Documents doc =
+    (SAPbobsCOM.Documents)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oInventoryGenEntry);
+
+doc.Lines.ItemCode = "ITEM_LOTE";
+doc.Lines.Quantity = 10;
+doc.Lines.BatchNumbers.BatchNumber = "LOTE001";
+doc.Lines.BatchNumbers.Quantity = 10;
+
+if (doc.Add() != 0)
+{
+    throw new Exception(company.GetLastErrorDescription());
+}
+
+Observacoes:
+- Se o item controla lote, o lote e obrigatorio.
+- A quantidade do lote deve bater com a linha.
+
+
+------------------------------------------------------------
+5.5 Order and Invoice
+------------------------------------------------------------
+
+Conceito:
+Cria pedido de venda e nota fiscal/venda.
+
+Exemplo - pedido:
+
+SAPbobsCOM.Documents pedido =
+    (SAPbobsCOM.Documents)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oOrders);
+
+pedido.CardCode = "C0001";
+pedido.DocDate = DateTime.Today;
+pedido.Lines.ItemCode = "ITEM001";
+pedido.Lines.Quantity = 2;
+pedido.Lines.UnitPrice = 100;
+
+if (pedido.Add() != 0)
+{
+    throw new Exception(company.GetLastErrorDescription());
+}
+
+Observacoes:
+- CardCode e obrigatorio.
+- ItemCode e obrigatorio nas linhas.
+- Respeite regras fiscais/localizacao.
+
+------------------------------------------------------------
+5.9 Budget Editor
+------------------------------------------------------------
+
+Conceito:
+Trabalha com orcamentos financeiros.
+
+Exemplo conceitual:
+
+SAPbobsCOM.CompanyService service = company.GetCompanyService();
+
+Observacoes:
+- Afeta controle financeiro.
+- Exige conhecimento do processo contabil.
+
+
+------------------------------------------------------------
+5.10 Messages Service
+------------------------------------------------------------
+
+Conceito:
+Permite enviar mensagens internas no SAP.
+
+Exemplo conceitual:
+
+SAPbobsCOM.CompanyService service = company.GetCompanyService();
+// Obter servico de mensagens conforme versao do SDK.
+
+Observacoes:
+- Use para notificacoes internas.
+- Evite excesso de mensagens.
+
+
+------------------------------------------------------------
+5.11 Basic Company Settings
+------------------------------------------------------------
+
+Conceito:
+Leitura ou alteracao de configuracoes da empresa.
+
+Exemplo:
+
+SAPbobsCOM.CompanyService service = company.GetCompanyService();
+
+Observacoes:
+- Cuidado: configuracoes afetam todos os usuarios.
+- Altere somente com autorizacao.
+
+
+------------------------------------------------------------
+5.12 Report Layout Service
+------------------------------------------------------------
+
+Conceito:
+Gerencia layouts de relatorios/documentos.
+
+Exemplo conceitual:
+
+SAPbobsCOM.CompanyService service = company.GetCompanyService();
+// Obter ReportLayoutsService.
+
+Observacoes:
+- Faca backup antes de alterar layout.
+- Teste impressao apos mudancas.
+
+
+------------------------------------------------------------
+5.13 Save to XML
+------------------------------------------------------------
+
+Conceito:
+Salva um objeto em XML.
+
+Exemplo:
+
+SAPbobsCOM.Items item =
+    (SAPbobsCOM.Items)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oItems);
+
+if (item.GetByKey("ITEM001"))
+{
+    item.SaveXML(@"C:\temp\item.xml");
+}
+
+Observacoes:
+- Excelente para debug.
+- Ajuda a comparar objetos.
+
+
+------------------------------------------------------------
+5.14 Item Cycle Count
+------------------------------------------------------------
+
+Conceito:
+Relacionado a contagem ciclica de estoque.
+
+Exemplo conceitual:
+
+SAPbobsCOM.CompanyService service = company.GetCompanyService();
+
+Observacoes:
+- Teste com deposito e item reais.
+- Cuidado para nao alterar estoque indevidamente.
+
+
+------------------------------------------------------------
+5.15 Approval Stages And Template Services
+------------------------------------------------------------
+
+Conceito:
+Trabalha com etapas e modelos de aprovacao.
+
+Exemplo conceitual:
+
+SAPbobsCOM.CompanyService service = company.GetCompanyService();
+
+Observacoes:
+- Aprovacoes fazem parte do controle interno.
+- Sempre valide com o responsavel do processo.
+
+
+------------------------------------------------------------
+5.16 Alert Management Service
+------------------------------------------------------------
+
+Conceito:
+Gerencia alertas do SAP Business One.
+
+Exemplo conceitual:
+
+SAPbobsCOM.CompanyService service = company.GetCompanyService();
+
+Observacoes:
+- Alertas demais atrapalham.
+- Use mensagens claras.
+
+
+------------------------------------------------------------
+5.17 Installments
+------------------------------------------------------------
+
+Conceito:
+Trabalha com parcelas em documentos.
+
+Exemplo conceitual:
+
+SAPbobsCOM.Documents nota =
+    (SAPbobsCOM.Documents)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oInvoices);
+
+nota.CardCode = "C0001";
+// Configurar parcelas conforme condicao de pagamento.
+
+Observacoes:
+- Muitas vezes a parcela vem da condicao de pagamento.
+- Confira datas e valores.
+
+
+------------------------------------------------------------
+5.18 Down Payment
+------------------------------------------------------------
+
+Conceito:
+Trabalha com adiantamento.
+
+Exemplo:
+
+SAPbobsCOM.Documents adiantamento =
+    (SAPbobsCOM.Documents)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oDownPayments);
+
+adiantamento.CardCode = "C0001";
+adiantamento.Lines.ItemCode = "ITEM001";
+adiantamento.Lines.Quantity = 1;
+adiantamento.Lines.UnitPrice = 100;
+
+if (adiantamento.Add() != 0)
+{
+    throw new Exception(company.GetLastErrorDescription());
+}
+
+Observacoes:
+- Verifique se e adiantamento de cliente ou fornecedor.
+- Relacione corretamente com pedido/nota quando necessario.
+
+
+------------------------------------------------------------
+5.19 Special Lines
+------------------------------------------------------------
+
+Conceito:
+Linhas especiais permitem adicionar textos, subtotais ou separadores em documentos.
+
+Exemplo conceitual:
+
+SAPbobsCOM.Documents pedido =
+    (SAPbobsCOM.Documents)company.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oOrders);
+
+// Usar SpecialLines conforme necessidade do documento.
+
+Observacoes:
+- Use para melhorar leitura do documento.
+- Nao confunda linha especial com linha de item.
+
+
+============================================================
+6. BOAS PRATICAS GERAIS
+============================================================
+
+1. Nunca grave direto nas tabelas do SAP.
+   Use DI API, Service Layer ou recursos oficiais.
+
+2. Sempre trate erro.
+   Em DI API, se Add(), Update() ou Connect() retornar erro, leia:
+   company.GetLastErrorDescription()
+
+3. Teste em homologacao.
+   Nunca teste primeiro em producao.
+
+4. Separe UI de regra de negocio.
+   Tela fica na UI API.
+   Gravacao e regra ficam na DI API.
+
+5. Use nomes claros.
+   Exemplo:
+   btnSalvar, txtCliente, gridItens, formPedido.
+
+6. Cuidado com eventos.
+   Um evento pode disparar varias vezes.
+   Sempre cheque BeforeAction e ActionSuccess quando existir.
+
+7. Use filtros de evento.
+   Isso evita que o add-on fique lento.
+
+8. Libere objetos COM em processos grandes.
+   Em loops enormes, libere referencias quando terminar.
+
+9. Salve XML para debug.
+   XML ajuda muito a entender como o SAP espera os dados.
+
+10. Documente IDs.
+   Menu IDs, Form IDs e Item IDs devem ser padronizados.
+
+
+============================================================
+7. MODELO MENTAL RAPIDO
+============================================================
+
+Quero mostrar mensagem?
+Use UI API - StatusBar ou MessageBox.
+
+Quero criar uma tela?
+Use UI API - Form.
+
+Quero adicionar um botao?
+Use UI API - Items.Add com it_BUTTON.
+
+Quero reagir a clique?
+Use UI API - ItemEvent.
+
+Quero criar cliente?
+Use DI API - BusinessPartners.
+
+Quero criar item?
+Use DI API - Items.
+
+Quero criar pedido ou nota?
+Use DI API - Documents.
+
+Quero criar campo de usuario?
+Use DI API - UserFieldsMD.
+
+Quero salvar objeto para analisar?
+Use DI API - SaveXML.
+
+
+============================================================
+8. FONTES OFICIAIS PARA CONSULTA
+============================================================
+
+SAP Business One SDK Help - Application Object:
+https://help.sap.com/doc/089315d8d0f8475a9fc84fb919b501a3/10.0/en-US/SDKHelp/SAPbouiCOM~Application.html
+
+SAP Business One SDK Help - Company Object:
+https://help.sap.com/doc/089315d8d0f8475a9fc84fb919b501a3/10.0/en-US/SDKHelp/SAPbobsCOM~Company.html
+
+SAP Business One SDK Help - Documents Object:
+https://help.sap.com/doc/089315d8d0f8475a9fc84fb919b501a3/10.0/en-US/SDKHelp/SAPbobsCOM~Documents.html
+
+
+FIM DO GUIA

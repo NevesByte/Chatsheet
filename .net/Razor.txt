@@ -1,0 +1,328 @@
+## O que é Razor
+É a engine de templates do ASP.NET Core para gerar HTML dinâmico no servidor.
+Você mistura C# com HTML usando o prefixo @. O servidor processa, gera o HTML final e envia para o browser.
+Usado em: Razor Pages e MVC Views.
+
+Razor Pages => cada página é um par .cshtml + .cshtml.cs (PageModel)
+MVC Views   => o controller retorna uma View() que renderiza o .cshtml
+
+## Estrutura de um Projeto Razor Pages
+MeuProjeto/
+├── Pages/
+│   ├── Index.cshtml          → template HTML da página
+│   ├── Index.cshtml.cs       → lógica da página (PageModel)
+│   ├── Produtos/
+│   │   ├── Index.cshtml
+│   │   ├── Index.cshtml.cs
+│   │   ├── Criar.cshtml
+│   │   └── Criar.cshtml.cs
+│   └── Shared/
+│       ├── _Layout.cshtml    → layout base (cabeçalho, rodapé, etc)
+│       └── _ValidationScriptsPartial.cshtml
+├── wwwroot/                  → arquivos estáticos (css, js, imagens)
+├── appsettings.json
+└── Program.cs
+
+## Configurando no Program.cs
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddRazorPages();
+
+var app = builder.Build();
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRazorPages();
+
+app.Run();
+
+## Sintaxe Razor
+
+@ => entra no modo C# a partir daqui
+@{ } => bloco de código C# (sem saída direta)
+@( ) => expressão inline (exibe o valor)
+@* *@ => comentário Razor (não vai para o HTML)
+
+--------------------------------------------------------------------
+@* Comentário - não aparece no HTML *@
+
+@{
+    var titulo = "Lista de Produtos";   // bloco de código
+    var hoje = DateTime.Now;
+}
+
+<h1>@titulo</h1>                         @* exibe variável *@
+<p>Hoje é @hoje.ToString("dd/MM/yyyy")</p>
+<p>2 + 2 = @(2 + 2)</p>                  @* expressão *@
+--------------------------------------------------------------------
+
+## Condicionais
+@if (produto.Ativo)
+{
+    <span class="badge bg-success">Ativo</span>
+}
+else
+{
+    <span class="badge bg-danger">Inativo</span>
+}
+
+## Loops
+@foreach (var produto in Model.Produtos)
+{
+    <tr>
+        <td>@produto.Nome</td>
+        <td>@produto.Preco.ToString("C")</td>
+    </tr>
+}
+
+@for (int i = 0; i < 5; i++)
+{
+    <p>Item @i</p>
+}
+
+## PageModel (o "controller" do Razor Pages)
+É a classe que fica no .cshtml.cs. Herda de PageModel.
+Tem dois métodos principais:
+ - OnGet()  => executado quando a página é acessada (GET)
+ - OnPost() => executado quando um formulário é enviado (POST)
+
+--------------------------------------------------------------------
+public class ProdutosIndexModel : PageModel
+{
+    private readonly IProdutoService _service;
+
+    public ProdutosIndexModel(IProdutoService service)
+    {
+        _service = service;
+    }
+
+    public List<Produto> Produtos { get; set; } = [];
+
+    public async Task OnGetAsync()
+    {
+        Produtos = await _service.GetAllAsync();
+    }
+}
+--------------------------------------------------------------------
+
+## Acessando dados do PageModel no .cshtml
+A propriedade Model no .cshtml aponta para o PageModel da página.
+
+@page
+@model ProdutosIndexModel
+
+<h1>Produtos</h1>
+
+@foreach (var p in Model.Produtos)
+{
+    <p>@p.Nome</p>
+}
+
+## @page e @model
+@page  => marca o arquivo como uma Razor Page com rota própria
+         sem ele, é tratado como uma View comum (MVC)
+
+@model => define qual classe é o PageModel dessa página
+          dá acesso ao objeto Model no template
+
+## Formulários e OnPost
+--------------------------------------------------------------------
+// No .cshtml.cs
+public class CriarModel : PageModel
+{
+    private readonly IProdutoService _service;
+
+    public CriarModel(IProdutoService service) => _service = service;
+
+    [BindProperty]  // liga automaticamente o campo do form à propriedade
+    public CriarProdutoDto Input { get; set; } = new();
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        if (!ModelState.IsValid)
+            return Page(); // volta para a mesma página com os erros
+
+        await _service.CreateAsync(Input);
+        return RedirectToPage("/Produtos/Index");
+    }
+}
+
+// No .cshtml
+@page
+@model CriarModel
+
+<form method="post">
+    <input asp-for="Input.Nome" class="form-control" />
+    <span asp-validation-for="Input.Nome" class="text-danger"></span>
+
+    <input asp-for="Input.Preco" class="form-control" />
+    <span asp-validation-for="Input.Preco" class="text-danger"></span>
+
+    <button type="submit">Salvar</button>
+</form>
+--------------------------------------------------------------------
+
+## [BindProperty]
+Liga a propriedade do PageModel ao campo do formulário.
+Na requisição POST, o ASP.NET Core preenche automaticamente com os dados enviados.
+ - [BindProperty]                    => só no POST
+ - [BindProperty(SupportsGet = true)] => também no GET (query string)
+
+## Tag Helpers
+São atributos HTML especiais do Razor que geram HTML correto automaticamente.
+Substituem o HTML puro e os @Html.* helpers antigos.
+
+asp-for        => vincula o campo ao modelo (name, id, validação)
+asp-action     => gera a URL de uma action
+asp-page       => gera a URL de uma Razor Page
+asp-route-id   => adiciona parâmetros de rota na URL
+asp-validation-for  => exibe mensagem de erro de validação do campo
+asp-validation-summary => exibe todos os erros do ModelState
+
+--------------------------------------------------------------------
+@* Input vinculado à propriedade *@
+<input asp-for="Input.Nome" class="form-control" />
+@* gera: <input type="text" id="Input_Nome" name="Input.Nome" /> *@
+
+@* Link para uma Razor Page *@
+<a asp-page="/Produtos/Index">Voltar</a>
+
+@* Link com parâmetro de rota *@
+<a asp-page="/Produtos/Detalhes" asp-route-id="@produto.Id">Ver</a>
+
+@* Formulário apontando para uma page *@
+<form method="post" asp-page="/Produtos/Criar">
+
+@* Resumo de erros de validação *@
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+--------------------------------------------------------------------
+
+## Layout (_Layout.cshtml)
+É o template base compartilhado por todas as páginas.
+Define a estrutura HTML (head, header, nav, footer).
+@RenderBody() => onde o conteúdo de cada página é inserido
+
+--------------------------------------------------------------------
+// _Layout.cshtml
+<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewData["Title"] - Minha App</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <nav>...</nav>
+
+    <main>
+        @RenderBody()   @* aqui entra o conteúdo da página *@
+    </main>
+
+    <footer>...</footer>
+    @RenderSection("Scripts", required: false)  @* seção opcional *@
+</body>
+</html>
+--------------------------------------------------------------------
+
+## Definindo o layout na página
+--------------------------------------------------------------------
+@{
+    Layout = "_Layout";           // usa o layout padrão
+    ViewData["Title"] = "Produtos";
+}
+
+<h1>Lista de Produtos</h1>
+--------------------------------------------------------------------
+
+## _ViewStart.cshtml
+Define o layout padrão para todas as páginas automaticamente.
+Fica em Pages/ e é aplicado em todas as páginas da pasta.
+
+@{
+    Layout = "_Layout";
+}
+
+## Partial Views
+São pedaços de HTML reutilizáveis. Útil para componentes repetidos (cards, tabelas, etc).
+O nome começa com _ por convenção.
+
+--------------------------------------------------------------------
+// _CardProduto.cshtml
+@model Produto
+
+<div class="card">
+    <h5>@Model.Nome</h5>
+    <p>@Model.Preco.ToString("C")</p>
+</div>
+
+// Usando na página
+<partial name="_CardProduto" model="produto" />
+
+// Ou de forma assíncrona (recomendado)
+@await Html.PartialAsync("_CardProduto", produto)
+--------------------------------------------------------------------
+
+## ViewData e ViewBag
+Formas de passar dados extras do PageModel para a View, além das propriedades públicas.
+
+// No PageModel
+ViewData["Titulo"] = "Minha Página";
+
+// Na View
+<h1>@ViewData["Titulo"]</h1>
+
+***** Prefira sempre propriedades públicas no PageModel ao invés de ViewData *****
+
+## Roteamento em Razor Pages
+Por padrão, a rota é gerada automaticamente a partir do caminho do arquivo.
+
+Pages/Index.cshtml            => /
+Pages/Produtos/Index.cshtml   => /Produtos
+Pages/Produtos/Criar.cshtml   => /Produtos/Criar
+Pages/Produtos/Detalhes.cshtml => /Produtos/Detalhes
+
+Parâmetro de rota na página:
+@page "{id:int}"   // => /Produtos/Detalhes/5
+
+// No PageModel
+public async Task OnGetAsync(int id)
+{
+    Produto = await _service.GetByIdAsync(id);
+}
+
+## Redirecionamentos no PageModel
+return Page();                          // renderiza a página atual (ex: erro no form)
+return RedirectToPage("/Produtos/Index"); // redireciona para outra página
+return RedirectToPage("./Index");         // relativo à pasta atual
+return NotFound();                        // 404
+return Forbid();                          // 403
+
+## Validação no formulário
+Funciona igual ao MVC - Data Annotations no modelo + Tag Helpers na view.
+Com [ApiController] não funciona aqui, precisa checar ModelState manualmente.
+
+// No DTO / modelo
+public class CriarProdutoDto
+{
+    [Required(ErrorMessage = "Nome é obrigatório")]
+    [MaxLength(100)]
+    public string Nome { get; set; }
+
+    [Range(0.01, 99999.99, ErrorMessage = "Preço inválido")]
+    public decimal Preco { get; set; }
+}
+
+// No OnPost
+if (!ModelState.IsValid)
+    return Page();
+
+// Na view
+<span asp-validation-for="Input.Nome" class="text-danger"></span>
+<div asp-validation-summary="All" class="text-danger"></div>
+
+// Scripts de validação client-side (no final da página)
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,131 @@
+Produção
+"Produto final tem de ser item de estoque"
+
+Prancha skate
+     ||
+-------------------------------------
+   ||	    ||          ||         ||
+Rodas(4)  Prancha(1)  Eixo(2)  Parafuso(8)
+   ||
+---------------------------
+   ||	    ||           ||
+Barracha   Aro(1)    Parafusos(4)
+da rodinha
+(4)
+
+Cadastro dos itens (Todo os utilizados no processo)
+
+Parafuso
+[+ / -] Venda de parafuso ? Não
+[+ / -] Compra de parafuso ? Sim
+=> Matéria Prima //Classif
+--(Dados de Planejamento)----
+Método de planejamento
+ |=> MRP
+Método de suprimento
+ |=> Comprar ? Produz ?
+
+--(Dados de Estoque)----
+Estoque Mínimo, Estoque Máximo, Disponível
+
+--(Dados de Compra)----
+Controle em unidades do dado item (Qual unidade e utilizada)
+
+MRP = Planejamento de recursos de materiais
+"Recomendação do que você deve comprar ou produzir"
+ ||=> + Recomendações
+	  ||=> O que comprar ou produzir ou transferir de estoque
+
+Matéria Prima X Insumo
+Insumos (Toda matéria prima é um insumo)
+  |====== Matéria Prima
+  |====== Máquina
+  |====== Mão de obra
+  |====== Equipamentos
+
+Conceito de tipo de material - Cadastro do Item - Finalidade do produto (SPED Fiscal - Bloco K)
+(4) Produto acabado: O seu produto fim, para venda = Skate
+(6) Produto Intermediário: Produto comprado ou produzido internamente e que compõe a estrutura de um novo item, sem que tenha passado por alterações.
+(3) Produto em processo: Oriundo do processo produtivo e consumido no processo produtivo.
+(5) Subproduto = É um produto acidental, resultante de um processo de fabricação, reação química, rejeitos da produção. Exemplo = Ouro é obtido como subproduto da refinação de cobra e prata
+(0) Mercadoria para Revenda: Produto adquirido para comercialização
+(1) Matéria-prima: Mercadoria que compõe um produto acabado ou produto em processo e que não seja oriunda do processo produtivo.
+(10) Insumos: Tudo que é utilizado no processo de produção é um insumo. Matéria-prima, equipamentos utilizados, mão de obra.
+(7) Material de uso e Consumo: Material necessário para as atividades operacionais
+
+Produção - Consumos
+
+[Criar ordem de produção] => [Liberar para área de produção] => [Emitir componentes e recursos] => [Informar a conclusão]
+
+[Compras (Insumos)] ===> [Depósito 01] [Depósito 11;Produção] [Depósito 12;Produto Acabado]
+
+[Ordem de Produção 100] ===> [Pedido de Transf. Estoque] ===> [Transf. Estoque 01 para 11] ===> [Insumos Estoque 11] ===> [Começa a produção]
+																||
+																||
+               [Saída Insumos] <=== [Apontamentos na OP] <=== [Produzir] <=== [Alternar Status da OP para Liberado] <=== [Começa a Produção]
+		     ||=> [Entrada Produto Acabado] => [Status: Fechado]
+
+/Produção/Estrutura de Produtos
+"Ficha técnica do produto"
+[Adicionar Estoque padrão do produto acabado (Junto a todos os insumos que tbm serão utilizados)]
+[Ordem de Produção] 
+   ||=> [Código do Produto Acabado]
+	[Quantidade]
+	[Usar outro depósito]
+BTN DIREITO + CLICAR EM TRANSFERIR SOLICITAÇÃO
+		        TRANSFERENICA DE COMPONENTE
+ECOLHER A ETAPA
+NN ESCOLHER ETAPA = SELECIONA TODAS
+-----------------------------------
+|Do depósito X |Para o Depósito Y |
+-----------------------------------
+|Insumos      | Produção          |
+-----------------------------------
+[Pedido de Transferência de Estoque] ==> [Transferência de Estoque] OK !
+[Ordem de Produção] // Ao ter os itens disponíveis para fazer o produto final, mude:
+	[Status]: [Liberado]
+	[Método de baixa]
+		||=> Manual (Apontamento Manual de Horas)
+		||=> Baixa por explosão (Automática)
+
+Apontamento de horas (Apontamento da Pordução)
+/Produção/Saida de Insumos
+Listagem dos insumos de uma OP selecionado, permitindo apontar as horas trabalhadas no processo
+
+na OP...
+BTN DIREITO + Editar os Componentes
+Selecionar os insumos 
+	|=> NN selecionar nada, pega tudo
+	|=> Seleção dada, somente os selecionados
+Atualiza a Emissão (Coluna Emitido) na Ordem de Produção
+
+Acabou (Dar Baixa) ? Encerramento do relatório e adicionar
+
+/Produção/Entrada de produto acabado
+Selecionar a OP e adicionar
+
+na OP...
+--(Resumo)--
+Informações dos custos com base nos insumos, recursos etc...
+
+Item Fictício (Não aparece em ordens de produção)
+	|==> Conjunto ! Item Fantasma
+
+Produção/Estrtura de Produtos
+--(Dados da produção)--
+[+ / -] Item fictício
+
+Sub estrutura do produto final
+(Adicionar o Item Fictício a Estrutura de Produto do Produto Final)
+
+Estrutura de Produtos - Administração de Componentes
+// Componentes = Matéria Prima
+Produção > Estrutura de Produtos - Administração de Componentes
+/Produção/Gerenciamente de Estrutura de Pordutos
+Essa funcionalidade permite que você faça modificações em estrutura de produtos simultaneamente
+ - Adicioanr ou excluir componentes das estruturas de produtos selecionadas
+ - Modificar parâmetros (como quantidade, depósito, método de emissão etc) para os componentes da estrutura de produtos selecionada
+ - Modificar a sequência do roteiro
+ - Substituir componentes de uma estrutura de produtos 
+ - Atualizar dados do cabeçalho
+// baseado em Critérios de seleção e ações

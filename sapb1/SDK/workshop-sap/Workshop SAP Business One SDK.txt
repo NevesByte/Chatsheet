@@ -1,0 +1,120 @@
+Workshop SAP Business One SDK
+
+##ENCONTRO 1
+SAP = Origem Alemã, 5 ex-engenheiros
+ - Software de gerenciamento de negócio projeto para pequenas e médias empresas
+ - Carreiras: Consultor de implantação, Consultor Suporte, Desenvolvedor
+ - Desenvolvimento para SAP Business one: Customizar, Extender, Integrar
+ - Add-Ons (Complemento)
+	- Soluções específicas que adicionam funcionalidades ao SAP Business One
+	- Desenvolvidos por terceiros
+ 		- superabank
+		- Triple One
+		- B1 USABILITY PACKAGE
+ 	- As soluções de terceiros devem respeitar a integridade do SAP Business One.
+	- Não podem prejudicar componentes, funcionalidades e regras de negócio já existentes do SAP Business One (Sfotware Development Kit)
+	[Servidor]
+	  [DI Server]
+	  [License Service]
+	[Cliente]
+	  [Third Party Application]
+	  [User Interface API]
+		|=> SAP Business One
+	  [Data Interface API]
+DI API
+  [Third Application]
+	|=> COM Interface
+		|=> DI Core // Lógica de negócio
+			|=> Data Manager // Camada de persistência == seção de código para interagir com banco de dados
+			|=> Schema Generator // Gerar XML baseado na descrição dos objetos
+			===============================================================================================
+				||=> OBserverdll } ! INTERAGI COM O BANCO DE DADOS !
+  - Categoria de Objetos
+	- Business Objects (Objetos de Negócio)
+	   - Objetos em Linhas <Lines Object>
+		- Add
+		- SetCurrentLine
+	   - Master Data Objects (Dados Mestres) // Cadastros
+		- GetByKey, Read, Add, Update, Delete
+		- UserFIelds
+		- ContectEmployees
+		- Browser (DataBrowser)
+		- Addresses (BPAdresses)
+	   - Transactional Data Objects (Transações/Eventos) // Transações
+		- Documents 
+	   - Infraestructure
+		- Company Object
+			- Responsável pela conexão com o Banco de Dados
+			- Trabalha também com dados em CML
+			- Oferece métodos para extrair objetos de negócio
+				- Connect: Connect
+				- Properties: Server, ServerType, CompanyDB, UserName, Password, DBUserName, DBPassword, Language, UseTrusted, AddOnIdentifier
+	   - Objetos de extensão de funcionalidades
+		- Recordset
+		- DataBrowser
+		- SBObb	
+	   - Meta Data Objects
+		- UserTablesMD
+		- UserKeysMD
+		- UserObjectsMD
+		- UserFieldsMD
+
+---------------(Example - Connection)---------------
+var oComapany = new SAPbobsCOM.Company();
+
+oCompany.Server = "<SERVER>"
+oCompany.DbServerType = SAPbobsCOM.BoDataTypes.dst_HANA;
+oCompany.LicenseServer = "saphaclean:4000"
+oCompany.CompanyDB = "SBODEMOBR"
+oCompany.UserName = "manager"
+oCompany.Password = "@Cesso2025"
+oCompany.language = SAPbobCOM.ln_Portuguese_Br
+
+int iRetCode = oCompany.Connect();
+
+if(iRetCode != 0){
+	Console.WriteLine($"Erro na conexão ! {oCompany.GetLastErrorDescription()}");
+}else{
+	Console.WriteLine($"Conectado com sucesso !");
+}
+
+---------------(Example - Business Object)---------------
+var oBusinessParntner = (SAPbobsCOM.oBusinessPartners) oCompany.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oBusinessPartners)
+if(oBusinessPartner.GetByKey("C0001")){
+	Console.WriteLine($"{oBusinessParntner.CardName} | {oBusinessParntner.CardCode}")
+	// MODIFIQUE... ADICIONE, DEPOIS...
+	//... Update() <=============|
+}else{
+	//...
+}
+
+##ENCONTRO 2
+
+Trabalhando com XML
+- Salvar e Carregar Dados
+- Trocar dados em larga escala entre a base de dados do SAP Business One
+
+Company object
+oCompany.GetBusinessObjectFromXML(FilePath_OR_XMLString, Index)
+oCompany.GetXMLelementCount(FilePath_OR_XMLString) 
+oCompany.GetXMLobjectType(FilePath_OR_XMLString, Index)
+oCompany.GetBusinessObjectXmlSchema(ObjectType)
+
+Transactions
+- Quando uma operação de dados é executada em um objeto de negócio, uma transaction é iniciada
+	- Garantir Consistência dos Dados
+	- Sucesso: operação de CONFIRMAÇÃO
+	- Falha: Operação de rollback (retorno ao Estado anterior à transaction)
+- A DI API suporta dois tipos diferentes de transactions:
+	- Single Transaction (default)
+		- Cada operação de dados executada em um objeto de negócio inicia uma transaction
+		- Dependendo do resultado (êxito ou falha), o sistema emite automaticamente uma confirmação ou reversão
+	- Global Transaction
+		- Operações com vários objetos de negócio
+		- Se uma dessas operações falhar, a operação por inteira sofre uma reversão, então todos os Business Objects anteriores a falha também sofrerão um rollback
+		- O Início de uma Global Transaction podem ser administrados pelo objeto Company
+
+	company.StartTransaction();
+	//...
+	company.EndTransaction(SAPbobsCOM.BoWfTransOpt.wf_RollBack);
+	company.EndTransaction(SAPbobsCOM.BoWfTransOpt.wf_Commit);

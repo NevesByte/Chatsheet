@@ -1,0 +1,213 @@
+Configure Local Storage
+----------------------------------
+Disk: Dispositivo físico ou virtual que armazena os dados do sistema
+Partition: Divisão lógica do disco, permitindo criar áreas independentes
+LVM (Logical Volume Manager): Camada entre as partições e o sistema de arquivos que permite redimensionar e gerenciar volumes de armazenamento dinamicamente
+
+List, create, delete and modify parititions
+----------------------------------
+>> lsblk // Lista todos os dispositivos do bloco (discos, partições e volumes lvm) e como estão organizados
+>> sudo fdisk /dev/das // Exibe a tabela de partições e informações detalhadas do disco /dev/das
+>> sudo cfdisk /dev/sdb // Abre uma interface interativa para criar, excluir, redimensionar e alterar partições do disco /dev/sdb
+
+Configure and manage swap space
+----------------------------------
+So swap is an área where Linux can temporarily move some data from the computer´s random access memory, or RAM
+--(RAM)-----------------
+| vídeo editor 2gb     |
+| áudio editor 2gb     |
+| open chrome ==> SWAP |
+------------------------
+>> swapon --show # Lista todas as áreas de swap atualmente ativas no sistema
+>> lsblk # Exibe os discos, partições e volumes disponíveis
+>> sudo mkswap <partition> # Formata a partição <partititon> para ser utilizada como área do swap
+>> sudo swapon --verbose <partition> # Ativa a partição de swap na <partition> exibindo informações detalhadas 
+>> swapon --show # Confirma quais áreas de swap estão ativas
+>> sudo swapoff <partition> # Desativa a partição de swap
+>> sudo dd if=/dev/zero of=/swap bs=1M count=128 # Cria um arquivo de swap de 128 MB preenchido com zeros
+>> sudo dd if=/dev/zero of=/swap bs=1M count=128 status=progress # Cria o arquivo de swap exibindo o progresso da operação.
+>> sudo chmod 600 /swap # Restringe as permissões do arquivo de swap apenas ao usuário root.
+>> sudo mkswap /swap # Inicializa o arquivo /swap como uma área de swap.
+>> sudo swapon --verbose /swap # Ativa o arquivo de swap exibindo detalhes da operação.
+>> swapon --show # Exibe todas as áreas de swap atualmente em uso.
+
+OBS:.
+>> sudo swapon --show --noheadings --raw | awk '{print $1}'
+
+Manage and configure LVM (Logial volume manager) storage
+----------------------------------
+O LVM (Logical Volume Manager) é uma tecnologia do Linux que permite criar, expandir, reduzir e gerenciar volumes de armazenamento de forma flexível, sem depender diretamente das partições físicas
+
+Instalação e Verificação dos Discos # Nesta etapa você instala as ferramentas do LVM e verifica quais discos estão disponíveis
+>> sudo dnf install lvm2 # Instala o pacote LVM2, responsável pelo gerenciamento de volumes lógicos
+>> sudo lvmdiskscan # Escaneia e lista todos os discos e dispositivos compatível com LVM
+
+Criando Physical Volumes (PV) # Os Physical Volumes são discos ou partições preparados para serem utilizados pelo LVM
+>> sudo pvcreate /dev/sdc /dev/sdd # Inicializa os discos sdc e sdd como Physical Voluems (PV)
+>> sudo pvs # Exibe um resumo de todos os Physical Volumes existentes
+
+Criando e Expandindo um Volume Group (VG) # O Volume Group (VG) agrupa um ou mais Physical Volumes formando um único pool de armazenamento
+>> sudo vgcreate <volume-name> /dev/sdc /dev/sdd # Cria um Volume Group utilizando os discos informados
+>> sudo vgextend <volume-name> /dev/sde # Adiciona o disco sde ao Volume Group existente
+>> sudo vgs # Exibe informações resumidas sobre todos os Volume Groups
+
+Removendo Discos do Volume Group # Esses comandos removem um disco do Volume Group e eliminam sua configuração como Physical Volume
+>> sudo vgreduce <volume-name> /dev/sde # Remove o disco sde do Volume Group especificado 
+>> sudo pvremove /dev/sde # Remove os metadados LVM do disco, desfazendo o Physical Volume
+
+Criando Logical Volumes (LV) # Os Logical Volumes (LV) funcionam como partições virtuais criadas dentro de um Volume Group
+>> sudo lvcreate --size 2G --name <logical-volume-name> <volume-group-name> # Expande o Logical Volume utilizando todo o espaço livre do Volume Group.
+>> sudo vgs # Mostra o espaço total e livre dos Volume Groups
+>> sudo lvs # Lista todos os Logical Volumes existentes
+
+Redimensionamento Logical Volumes # Esses comandos permitem aumentar ou diminuir o tamanho de um Logical Volume conforme necessário
+>> sudo lvresize --extents 100%VG <volume-group-name>/<logical-volume-name> # Expande o Logical Volume utilizando todo o espaço livre do Volume Group
+>> sudo lvresize --size 2G <volume-group-name>/<logical-volume-name> # Redimensionamento o Logical Volume para exatamente 2GB
+>> sudo lvresize --resizefs --size 2G <volume-group-name>/<logical-volume-name> # Redimensiona o Logical Volume e ajusta automaticamente o sistema de arquivos
+
+Exibindo Informações dos Logical Volumes # Este comando mostra informações completas sobre os Logical Volumes configurados
+>> sudo lvdisplay # Exibe detalhes completos de todos os Logical Volumes
+
+Criando um sistema de arquivos # Após criar um Logical Volume, é necessário formatá-lo para que possa armazenar arquivos
+>> sudo mkfs.xfs /dev/<volume-group-name>/<logical-volume-name> # Formata o Logical Volume utilizando o sistema de arquivos XFS.
+
+Create and configure encrypted storage
+----------------------------------
+O cryptsetup é a ferramenta do Linux utilizada para criar, abrir, gerenciar e remover dispositivos de armazenamento criptografado, protegendo os dados contra acesso não autorizado
+
+Criptografia Temporária # Nesta etapa você cria um mapeamento criptografado temporário, sem cabeçalho LUKS, cuja criptografia existe apenas enquanto o dispositivo estiver aberto
+>> sudo cryptsetup --verify-passphrase open --type plain /dev/vde <disk-name> # Abre o dispositivo /dev/vde utilizando criptografia Plain e solicita confirmação da senha
+
+Criando um Sistema de Arquivos # Após abrir o dispositivo criptografado, é necessário criar um sistema de arquivos para armazenar dados
+>> sudo mkfs.xfs /dev/mapper/<disk-name> # Formata o dispositivo criptografado com o sistema de arquivos XFS
+
+Montando e Utilizando o Dispositivo # Esses comandos permitem acessar e utilizar o armazenamento criptografado normalmente
+>> sudo mount /dev/mapper/<disk-name> /mnt # Monta o dispositivo criptografado do diretório /mnt
+>> sudo unmount /mnt # Desmonta o sistema de arquivos antes de fechar a criptografia
+
+Fechando o Dispositivo Criptografado # Após desmontar o sistema de arquivos, o mapeamento criptografado pode ser encerrado
+>> sudo cryptsetup close # Fecha o dispositivo criptografado removendo o mapeamento em /dev/mapper
+
+Criando um Volume LUKS # O LUKS cria um armazenamento criptografado permanente contendo metadados e gerenciamento seguro de chaves
+>> sudo cryptsetup luksFormat /dev/vde # Inicializa o dispositivo utilizando o formato de criptografia LUKS
+//ATENÇÃO: Este comando apaga todos os dados existentes no dispositivo
+
+Gerenciando Senhas do LUKS # O LUKS permite alterar as senhas utilizadas para desbloquear o dispositivo
+>> sudo cryptsetup luksChangeKey /dev/vde # Altere uma das senhas cadastradas no dispositivo LUKS
+
+Abrindo e Fechando um Volume LUKS # Depois de configurado, o volume LUKS pode ser aberto e fechado sempre que necessário
+>> sudo cryptsetup open /dev/vde <disk-name> # Desbloqueia o dispositivo LUKS e cria um mapeamento em /dev/mapper.
+>> sudo cryptsetup close <disk-name> # Fecha o dispositivo LUKS e remove o mapeamento criptografado
+
+Create and Manage RAID devices
+----------------------------------
+## RAD0 // Distribui os dados entre vários discos para aumentar o desempenho, mas não oferece nenhuma tolerância a falhas 
+## RAD1 // Duplica os dados em dois ou mais discos, garantindo alta disponibilidade caso um disco falhe
+## RAD5 // Distribui os dados e a paridade entre pelo menos três discos, oferencendo bom desempenho e tolerância à falha de um disco
+## RAD6 // Distribui os dados e DUPLA paridade entre pelos menos três discos, permitindo  falha simultânea de dois discos
+## RAD10 (1+0) // Combina o espalhamento (RAID 1) e o striping (RAID 0), oferecendo alto desempenho e alta tolerância a falhas
+
+Explicação Geral # Antes de criar um RAID, é recomendável remover configurações LVM e metadados antigos dos discos
+>> sudo vgremove --force <volume-name> # Remove forçadamente o Volume Group especificado
+>> sudo pvremove /dev/vdc /dev/vdd /dev/vde # Remove os metadados LVM dos discos informados
+
+Criando um RAID 0 # Nesta etapa é criado um RAID 0 para unir discos e maximizar o desempenho
+>> sudo mdadm --create /dev/md0 --level=0 --raid-devices=3 /dev/vdc  /dev/vdd /dev/vde  # Cria um RAID 0 utilizando três discos
+
+Formatando o RAID # Após criar o RAID, é necessário criar um sistema de arquivos para armazenar dados
+>> sudo mkfs.ext4 /dev/md0 # Formata o dispositivo RAID utilizando o sistema de arquivos EXT4
+
+Removendo um RAID # Esse comandos encerram o RAID e removem seus metadados dos discos
+>> sudo mdadm --stop /dev/md0 # Para o funcionamento do dispositivo RAID
+>> sudo mdadm --zero-superblock /dev/vdc /dev/vdd /dev/vde # Remove os metadados gravados nos discos
+
+Criando um RAID 1 com Spare # Nesta configuração dois discos trabalham espalhados enquanto um terceiro permanece como reserva automática
+>> sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/vdc /dev/vdd --spare-devices=1 /dev/vde # Cria um RAID 1 com dois discos ativos e um disco spare (reserva)
+
+Recriando um RAID 1 # Após remover um RAID antigo, um novo RAID 1 pode ser criado utilizando apenas dois discos
+>> sudo mdadm --stop /dev/md0 
+>> sudo mdadm --zero-superblock /dev/vdc /dev/vdd /dev/vde
+>> sudo mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/vdc /dev/vdd
+
+Adicionando um Disco ao RAID # Este comando adiciona um novo disco ao conjunto RAID para funcionar como membro ou reserva
+>> sudo mdadm --manage /dev/md0 --add /dev/rule
+
+Verificando o Estado do RAID
+>> cat /proc/mdstat # Exibe o status e a sincronização dos dispositivos RAID do sistema.
+	Personalities : [raid0] [raid1]
+	md0 : active raid1 vde[2](S) vdd[1] vdc[0]
+		5237760 blocks super 1.2 [2/2] [UU
+	unused devices: <none>
+
+Create, manage and diagnose advanced file system permissions
+----------------------------------
+As ACLs (Access Control Lists) e os atributos de arquivos permitem controlar permissões e comportamentos de arquivos além das permissões tradicionais de proprietário, grupo e outros
+
+Gerenciando ACLs de Usuários # Nesta etapa são concedidas, alteradas e removidas permissões específicas para usuários individuais sem modificar as permissões tradicionais de envio
+>> sudo setfacl --modify user:<user>:<permissions> <file> # Concede ao usuário aaron permissões de leitura e escrita no arquivo
+-rw-rw-r--+ // that signal means that ACL exists here
+>> getfacl <file> # Exibe todas as ACLs configuradas para o arquivo
+>> sudo setfacl --modify user:<user>:--- <file> # Remove todas as permissões do usuário aaron mantendo sua entrada na ACL
+>> sudo setfacl --remove user:<user> <file> # Remove completamente a entrada ACL do usuário aaron
+
+Gerenciando a Máscara (ACL Mask) # A máscara da ACL define o limite máximo de permissões efetivas concedidas aos usuários e grupos da ACL 
+>> sudo setfacl --modify mask:r <file> # Define que as ACLs poderão conceder no máximo permissão de leitura
+
+Gerenciando ACLs de Grupos # Também é possível conceder permissões específicas para grupos adicionais
+>> sudo setfacl --modify group:<group>:<permissions> <file> # Concede ao grupo permissões de leitura e escrita
+
+Aplicando ACLs Recursivamente # Esses comandos aplicam ou removem ACLs em todos os arquivos e subdiretórios de um diretório
+>> sudo setfacl --recursive --modify user:<user>:<permissions> <directory> # Aplica permissões ao usuário em todos os arquivos e diretórios dentro de dir1
+>> sudo setfacl --recursive --remove user:<user> <directory> # Remove recursivamente as ACLs do usuário
+
+Atributo Append Only # O atributo Append Only permite apenas adicionar dados ao arquivo, impedindo alterações ou exclusões do conteúdo existente
+>> sudo chattr +a <file> # Define o atributo Append Only no arquivo
+>> sudo chattr -a <file> # Remove o atributo Append Only
+
+Atributo Imutável # O atributo Immutable impede qualquer modificação, renomeação ou exclusão do arquivo
+>> sudo chattr +i <file>
+>> sudo chattr -i <file>
+
+Verificando Atributos # Este comando exibe os atributos especiai  configurados em arquivos e diretórios
+>> lsattr # Lista atributos especiais dos arquivos no diretório atual
+----i--------- arquivo.txt
+-----a-------- log.txt
+
+Setup user and group disk quotas for filesystems
+----------------------------------
+As Disk Quotas permitem limitar a quantidade de espaço em disco e o número de arquivos que usuários e grupos podem utilizar em um sistema de arquivos
+
+Instalação do Quota # Nesta etapa você instala as ferramentas necessárias para gerenciar cotas de disco no Linux
+>> sudo dnf install quota # Instala o pacote quota, responsável pelo gerenciamente de cotas de disco
+
+Habilitando Quotas no Sistema de Arquivos # É necessário habilitar o suporte a cotas na montagem do sistema de arquivos para que o kernel possa contralá-las
+>> sudo vim /etc/fstab # Abre o arquivo de montagem dos sistemas de arquivos para edição
+	/dev/vdb   /mybackups   xfs   defaults,usrquota,grpquota   0 2
+>> sudo systemctl reboot
+
+Criando os Arquivos de Quotas # Esse comando cria os arquivos que armazenam as informações de cotas dos usuários e grupos
+>> sudo quotacheck --create-files --user --group /dev/vdb1 # Cria e inicializa os arquivos de cotas para usuários e grupos no sistema de arquivos
+
+Ativando as Quotas # Depois que os arquivos de cotas são criados, é preciso ativar seu controle no sistema de arquivos
+>> sudo quotaon /mnt/
+
+Configurando Cotas para Usuários # As cotas de usuários definem quanto espaço em disco cada usuário pode utilizar
+>> sudo edquota --user <user> # Abre o editor para configurar os limites de espaço e arquivos do usuário.
+
+--------------------------------------------------------------
+| Disk quotas for user victor (uid 1000):		     |
+|------------------------------------------------------------|
+| Filesystem    blocks   soft   hard   inodes   soft   hard  |
+| /dev/vdb1        100       0      0       20      0      0 |
+--------------------------------------------------------------
+
+>> sudo quota --user <user> # Exibe o uso atual e os limites de cota do usuário.
+
+Criando um Arquivo para Testes # Este comando cria rapidamente um arquivo grande para testar se as cotas estão funcionando
+fallocate --length 100M <file> # Cria um arquivo de 100 MB sem preencher seu conteúdo manualmente
+
+Configurando o Período de Carência # O período de carência define quanto tempo um usuário pode ultrapassar o limite frexível (Soft Limit) antes que ele passe a ser tratado como limite rígido
+>> sudo quota --edit-period # Permite alterar o tempo de carência das cotas (Grace Period)
+
+Configurando Cotas para Grupos # Também é possível definir limites de utilização de disco para grupos inteiros
+>> sudo edquota --group <group> # Abre o editor para configurar as cotas de um grupo

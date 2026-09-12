@@ -1,0 +1,75 @@
+Terraform to the Terraform CLI
+
+Introduction to the Terraform CLI
+ - The Terraform CLI is the primary way to interact with Terraform and execute the workflow steps
+   - Unified Workflows: The CLI ensures consistency and repatability across your workflow.
+   - Command Interface: A command-line tool to manage infrastructure through commands like terraform init, plan and apply
+   - Consistent Pattern: Follows a consistent pattern:
+	- terraform <command> [options]
+	- tofu <command> [options]
+
+Getting to Know the Terraform CLI
+ - Terraform commands follow this structure:
+	terraform <subcommand> [options or flags]
+
+Mapping the Workflow to Terraform Commands
+
+write     => initialize => plan      => apply   
+terraform    terraform     terraform    terraform
+   fmt	        init          plan        apply
+ 
+=> destroy
+    terraform
+     destroy
+
+Using Enviroment Variables with CLI
+ - Enviroment variables provide a way to pass configuration settings and credentials to Terraform without hardcoding them into your files
+ - They increase security by keeping sensitive data like API keys out of .tf files
+>> export TF_LOG=DEBUG
+>> export TF_VAR_svr_name="prod-db-01"
+
+Demo - Terraform CLI
+
+main.tf
+-------
+.terraform/
+	providers/
+		...
+
+
+provider "random" {}
+
+resource "random_pet" "name" {
+  length = 2
+}
+
+output "random_pet_name" {
+  value = random_pet.name.id
+}
+
+>> terraform version
+>> terraform fmt
+>> terraform init
+>> terraform validate
+>> terraform plan
+    >> terraform plan -out=bryan
+>> terraform apply
+	>> terraform apply -auto-approve
+>> terraform destroy
+	>> terraform destroy -auto-approve
+>> terraform state list
+
+Auto-Complete
+ - Tab completion helps you quickly fill in subcommands, flags, and file paths by pressing the Tab key
+ - It reduces typing errors and ensures you use valid options for Terraform commands
+>> terraform -install-autocomplete
+>> terraform s <tab>
+    // show scale ...
+
+Using help feature
+>> terraform --help
+	>> terraform plan --help
+>> 
+
+
+

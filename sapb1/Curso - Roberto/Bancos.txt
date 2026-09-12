@@ -1,0 +1,28 @@
+Bancos == Financeiro
+					   [Fluxo de Caixa]
+[Nota de Entrada] ==> [Contas a Pagar] ==> [Conciliação bancária]
+[Adiantamento]				      ||	     ||
+[LCM]					[Transações SAP]<=>[Extrato Bancário]
+[Nota de Recebimento Futuro]
+
+/Banco/Contas a Peceber/Contas a pagar
+[FORNECEDOR] [DATA DE LANÇAMENTO]
+		   ||=> Data do pagamento
+[FILIAIS (EMPRESA PAGADORA)]
+Saquinho de dinheiro
+
+					   [Fluxo de Caixa]
+[Nota de Saída] ==> [Contas a Receber] ==> [Conciliação bancária]
+[LCM]				     	      	     ||
+[Adiantamento de Cliente]            [Transações SAP]<=>[Extrato Bancário]
+[Nota de Entrega Futura]
+[Devolução de Nota Fiscal de Saída]
+
+/Banco/Contas a Receber/Contas a receber
+[Cliente] [Data de Lançamento]
+
+[FILIAIS (EMPRESA QUE RECEBEU)]
+Saquinho do dinheiro
+
+Parceiro de Negócios/Vencimento/Vencimento de contas a pagar
+Parceiro de Negócios/Vencimento/Vencimento de contas a receber

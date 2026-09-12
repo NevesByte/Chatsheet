@@ -1,0 +1,102 @@
+Vendas
+----(COMERCIAL)----
+[Cotação de venda] //Cliente pede um orçamento para comprar um produto
+	||
+[Pedido de venda] //Intenção de compra por parte do cliente ===| |
+	||						       | |
+[Adiantamento de Cliente] //Antecipação para o cliente==| |    | |
+   							| |    | |
+---|y|--------------------------------------------------| |----| |-
+---| |--------------------------------------------------| |----|y|-
+   | |							| |
+|--| |---(Estoque)----------------|			|x|
+   | |						 [Contas a Receber]
+[Entrega] //Baixa no estoque			    	|x|
+   | |							| |
+   | |======[Devolução] // Estorno da entrega           | |
+   | |							| |
+|--| |---(Faturamento)----------|			| |	
+   | |							| |
+[Nota Fiscal de Saída]=// Faturamento em cima da venda==| |
+   | |
+[Devolução Nota Fiscal de Saída] //                                   
+
+/Vendas/Cotação de Vendas
+[ Selecionar um cliente ]
+[ Selecionar uma empresa vendedora ]
+[ Produtos que vamos vender ]
+Matriz - Linhas
+[T] => Tipo texto
+[Sigma] => Subtotal 
+
+..Copiar para Pedido de Venda
+
+Itens Alternativos
+ - Acabou os itens para vender o produto no estoque
+ - Ofertar um produto semelhante para o cliente relacionando ao item principal com o fator de concordância
+
+Entregas Parciais
+ - Pedido de venda com vários produtos com várias quantidades e eu não consigo entregar todos os produtos para entregar ao cliente, então eu faço entregas parciais de acordo com o que eu tenho no estoque com um nota fiscal de saída com a dada quantidade disponível
+ - Pedido de venda continua em aberto
+ - No cadastro de parceiro de negócio o cliente pode ser configurado para não permitir vendas parciais
+ - Para gerenciar o status em aberto esquecidos de pedidos de vendas va em /Administração/Inicialização do Sistema/Configurações do documento e altere as quantidade de dias para cancelamento do pedido
+
+Número de Referência do Cliente
+ - Número de Referência do seu cliente (Número do pedido de compra ou de pedido de venda do seu cliente)
+ - /Administração/Inicialização do Sistema/Configurações do documento
+  Quando estiver duplicado: bloqueio, avise ou não avise
+
+Nota Fiscal
+ - SAP (Nota Fiscal de Saída) - Autorizado ==> DANFE (VISÃO IMPRESSA DA NOTA ELETRÔNICA - RELATÓRIO)
+	||
+ - Add-on Fiscal
+	     ||=> Envio do XML
+	---(SEFAZ)---
+	- Número da nota: 150 (XML)
+		- NFSE
+		- Número da nota
+		- Número da nota no SAP
+|--------------------------------------|
+| SAP B1	 | SEFAX	       |
+| - NFS - 61     | - Data: 05/07/2021  |
+| - Serial - 192 | - Num:  192	       |
+|	         | - Status: Pendente  |
+|--------------------------------------|
+Status: Cancelada: MANO VC COLOCOU 3 TRILHÕES !, Pendente: Calma... Cadastrando aqui, Autorizada: Só falta pagar essa merda, Denegada: Problema da parte do cliente sobre a regulamentação, Inutilizada: Simplesmente puladas e deixadas para la, Inconsistente: Rejeição ! Problema no XML !
+
+Assistente de Geração de Documentos
+- O Assistente de Geração de Documentos permite o processamento de lotes de documentos destino.
+- Este assistente auxiliará passo a passo na definição dos parâmetros necessários para gerar documentos
+--(! EM MASSA !)--
+/Vendas/Assistente de geração de documentos
+Cotação de Vendas ==> Pedidos de Venda
+[Nome do grupo]
+[Descrição]
+[Documento de Destino]
+	|=> {x--(Pedido de Venda)}
+[Filial]
+//Agora qual documento base (FILTRE TODOS QUE VOCÊ QUER ALTERAR)
+Tipos de documento
+	|=//Documentos Base
+Consolidar ?
+	=> Consolidar / União de documentos com base em algo em comum
+		=> Selecione (Quais clientes você quer realizar o agrupamento)
+	=> Sem Consolidação / Desunião de documentos, não há junção
+
+Mensagem e alertas
+	=> Em caso de erro ? o que deve fazer ?
+
+Opções gravar & executar
+ => Executar // Só execute
+ => Gravar grupo de parâmetros e executar // Deixe a config guardada e execute
+ => Gravar grupo de parâmetros e sair // Deixe a config guardada
+
+Níveis de Integração
+[ Software Externo ] - Lista de Produtos Externos
+	||=> Manual // Volume pequeno ~ Frequência baixa
+	||=> DTW
+	||=> Integração automatizada // Volume alto ~ Frequência alta
+	||		||=(API)
+	||		     ||=> Web Service
+	||		     ||=> DI-API/UI=API	
+    [ SAP B1 ]

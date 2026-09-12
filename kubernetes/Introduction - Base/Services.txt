@@ -1,0 +1,59 @@
+Services - NodePort
+
+Node Port
+---------
+apiVersion: v1
+kind: Service
+metadata:
+     name: myapp-service
+
+spec:
+    type: NodePort
+    ports:
+      - targetPort: 80
+	port: 80
+	nodePort: 30008
+    selector:
+	app: myapp
+	type: front-end
+
+>> kubectl create -f service-definition.yml
+>> kubectl get services
+>> curl <http>
+>> kubectl get svc
+
+Cluster IP
+----------
+apiVersion: v1
+kind: Service
+metadata:
+     name: back-end
+spec:
+    type: ClusterIP
+    ports:
+     - targetPort: 80
+       port: 80
+
+       selector:
+	  app: myapp
+	  type: back-end
+
+>> kubectl create -f service-definition.yml
+>> kubectl get services
+
+
+
+Load Balancer
+-------------
+apiVersion: v1
+kind: Service
+metadata:
+     name: myapp-service
+
+spec:
+     type: LoadBalancer
+     ports:
+       - targetPort: 80
+	 port: 80
+	 nodePort: 30008
+

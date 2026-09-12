@@ -1,0 +1,132 @@
+Docker Compose
+Docker Compose lets you define and run multi-container applications from a single YAML file. Instead of managing each Docker run command manually, you declare services, networks, and volumems in docker-compose.yml
+>> docker-compose up
+
+1. Recap: Running Multiple Containers with Docker run
+>> docker run -d --name web victor/simple-webapp
+>> docker run -d --name database mongo
+>> docker run -d --name messaging refis:alpine
+>> docker run -d --name orchestration ansible
+
+2. Defining Services in Compose
+---(Docker Compose)---
+version: '3'
+services:
+   web:
+      image: victor/webapp
+
+   database:
+      image: mongo
+
+   messaging
+      image: redis:alpine
+
+   orchestration
+      image: ansible
+>> docker-compose up
+
+3. Sample Voting Application Architecture
+Voting app (Python web UI): records “cats” or “dogs” votes in Redis.
+Worker (.NET): reads votes from Redis and updates PostgreSQL.
+PostgreSQL: stores persistent vote counts.
+Result app (Node.js web UI): displays tallied results from PostgreSQL.
+//Data layer
+>> docker container run -d --name redis redis
+>> docker container run -d --name db postgres
+//Services
+>> docker container run -d --name vote -p 5000:80 voting-app
+>> docker container run -d --name result -p 5001:80 result-app
+>> docker container run -d --name worker worker
+//Linking Containers
+>> docker container run -d --name vote -p 5000:80 --link redis:redis voting-app
+>> docker container run -d --name result -p 5001:80 --link db:db result-app
+>> docker container run -d --name worker --link redis:redis --link db:db worker
+In my node application as example, now i can use:
+pg.connect('postgres://postgres@db/postgres', (err, client, done) => {
+  if (err) console.error("Waiting for db");
+  callback(err, client);
+});
+
+NOW WITH DOCKER-COMPOSE :)
+verson: '2':
+services:
+   redis:
+      image: redis
+
+   db:
+      image: postgres:9.4
+
+   vote:
+      //if you use local images (dockerfiles) than use build: ./vote
+      image: voting-app
+      ports:
+        - "5000:80"
+      links
+        - redis
+
+   result:
+      image: result-app
+      ports:
+        - "50001:80"
+      links:
+        - db
+   
+   worker
+      image: worker
+      links:
+         - redis
+         - db
+
+>> docker composse up
+
+Compose File Versions Compared
+=> v1: no services: Legacy; no networks or depends_on
+=> v2: services: Built-in network, depends_on support
+[version]: 2
+[services]:
+	[service-name1]:
+		[image]:image-value
+		[networks]:
+			[network1]
+	[servoce-name2]:
+		[depends-on]: [service-name1] 
+		[networks]:
+			[network1]
+[networks]:
+	[network1]:
+	[network2]:
+=> v3: same as v2: Adds Swarm deployment settings (We will se this later)
+
+Custom Dockerfile and build args
+build:
+   context: ./dir
+   dockerfile: Dockerfile-alternate
+      args:
+         build: 1
+
+Build with image tag
+services:
+   webapp:
+      build: ./dir
+      image: webapp:tag
+Docker composse in detached mode
+>> docker-compose up -d
+>> docker-compose up -detach
+
+Handling PostgreSQL Initialization
+environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+
+Docker Compose Commands
+>> docker compose up <pasta-compose>
+>> docker compose up -d
+>> docker compose up -detach
+>> docker compose stop
+>> docker compose down
+>> docker compose ps
+>> docker compose logs
+>> docker compose top
+>> docker compose rm
+
+ 

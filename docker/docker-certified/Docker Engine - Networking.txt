@@ -1,0 +1,92 @@
+Docker Engine - Networking
+
+bridges => Default private interanl network on the host
+host => Shares host´s network namespace
+none => No network interfaces except loopback
+
+>> docker container run --network=bridge ubuntu
+>> docker container run --network=host ubuntu
+>> docker container run --network=none ubuntu
+
+Bridge Network
+>> docker network create \
+>>	--driver bridge \
+>>	--subnet 182.18.0.0:CIDR \
+>>	custom-isolated-network
+>> docker network ls
+with overlay:
+>> docker network create \
+>>  --driver overlay \
+>>  minha-rede
+
+Inspecting a Container´s Network Settings
+>> docker inspect <container_id_or_name>
+>> docker inspect <container_id_or_name> | jq '.[0].NetworkSettings'
+
+Name-Based Container Communication
+mysql.connect(mysql)
+Here, mysql refers to the target container’s name. No static IPs required.
+
+Networking additional commands
+Manage Docker networks with commands to list, inspect, connect, disconnect, and remove networks for a cleaner environment.
+
+Listing Default Networks
+>> docker network ls
+
+Inspecting a Network
+>> docker network inspect bridge
+
+Connecting and Disconnecting Containers
+>> docker network connect custom-net my-container
+>> docker network disconnect custom-net my-container
+
+Removing Networks
+>> docker network rm custom-net
+>> docker network prune
+
+Networking Deep Dive Namespaces
+>> ip netns add <namespace-name>
+>> ip netns delete <namespace-name>
+>> ip netns list
+serve para criar um novo NETWORK NAMESPACE no Linux
+>> ip netns exec <namespace-name> <command>
+serve para executar um comando dentro do namespace
+>> ip link add <interface1> type veth peer name <interface2>
+>> ip link set <interface-name> netns <namespace-name>
+>> ip -n <namespace-name> addr add <ip>/<mascara> dev <interface-name>
+>> ip -n <namespace-name> set <interface-name> up
+serve para conectar duas interfaces relacionadas aos seus próprios namespace
+>> ip link add <bridge-name> type bridge
+>> ip link set <bridge-name> up
+>> ip link set <interface> master <bridge-name>
+>> ip -n <namespace-name> addr add <ip>/<mascara> dev <interface-name>
+cria uma bridge virtual para conectar diversas interfaces
+>> iptables -t nat -A POSTROUTING -s <sub-rede> -j MASQUERADE
+serve para habilitar NAT (Network Address Translation), permitindo que dispositivos de uma rede privada acessem outras redes usando o endereço IP do host
+>> iptales -t nat -A PREROUTING --dport <port> \ -j DNAT --to-destination <ip>:<port>
+serve para redirecionar conexões que chegam ao host para outro endereço IP e/ou outra porta
+
+Networking Deep Dive Docker
+Docker Networking Modes
+none => No network interfaces except loopback     | docker run --network none nginx
+host => Shares the host´s network stack directly  | docker run --network host nginx
+bridge => Containers attach to the docker0 bridge | docker run nginx
+none: The container only has a loopback interface and connot send or receixe external traffic
+host: Containers share the host network namespace directly
+bridge: The default mode creates a docker0 bridge with 172.17.0.0/16 subnet. Containers receive na IP on this network
+>> docker network ls
+>> ip link show
+>> ip addr show docker0
+
+Docker and Network Namespaces
+>> docker inspect 942d70e585b2 --format '{{json .NetworkSettings}}'
+------------------------------------------------------------------
+                 Host
+		   |
+            docker0 (172.17.0.1)
+             /              \
+        vethA              vethB
+          │                  │
+     eth0 (172.17.0.2)  eth0 (172.17.0.3)
+      Container A         Container B
+------------------------------------------------------------------

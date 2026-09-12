@@ -1,0 +1,294 @@
+Operate Running Systems
+
+Boot, reboot, and shutdown a system safely
+-------------------------------------------
+sudo {shutdown} systemctl {reboot/poweroff}
+>> sudo systemctl reboot
+	>> sudo systemctl reboot --force
+	>> sudo systemctl reboot --force --force
+>> sudo systemctl poweroff
+	>> sudo systemctl poweroff --force
+	>> sudo systemctl poweroff --force --force
+>> sudo shutdown 02:00
+>> sudo shutdown +15
+>> sudo shutdown -r 02:00
+>> sudo shutdown -r +15
+
+sudo systemctl reboot
+sudo systemctl poweroff
+sudo shutdown -r +15
+sudo shutdown -r 02:00
+sudo shutown +15
+sudo shutdown 02:00
+
+Boot and change system into diferente operating modes
+-------------------------------------------
+||-----------------------------------------------------------------------------------------------------------||
+|| Kernal Linux => systemd => target({emergency.target, rescue.target, multi-user.target, graphical.target}) ||
+||-----------------------------------------------------------------------------------------------------------||
+||=[TARGET (Modo de operação)]-------------------------------------------------------------------------------------------------------------------------------------||
+     ||===> EMERGENCY (emergency.target) É o modo mais básico possível, iniciando praticamente apenas o kernel e um shell root para recuperação de falhas críticas.||
+     ||===> MULTI-USER (multi-user.target) É o modo normal de servidores, carregando todos os serviços essenciais, mas sem iniciar a interface gráfica.     	   ||
+     ||===> RESCUE (resuce.target) É um modo de recuperação que inicia apenas os serviços mínimos necessários para manutenção do sistema.			   ||
+     ||===> GRAPHICAL (graphical.target) É o modo completo do sistema, carregando todos os serviços do modo texto mais a interface gráfica (GUI).   		   ||
+     ||------------------------------------------------------------------------------------------------------------------------------------------------------------||
+emergency.target, rescue.target, multi-user.target, graphical.target
+sudo systemctl set-default <target>
+sudo systemctl get-default
+sudo systemctl isolate <target>
+
+KERNEL => SYSTEMD => TARGET
+--(TARGET)--
+ - emergency.target
+ - rescue.target
+ - graphical.target
+ - multi-user.target
+>> sudo systemctl set-default <target>
+>> sudo systemctl isolate <target>
+EX:.--------------------------------------------------------------------------------------------------||
+ || >> sudo systemctl  set-default {emergency.target/multi-user.targe/rescue.target/graphical.target} ||
+ || >> sudo systemctl isolate {emergency.target/rescue.target/multi-user.target/graphical.target}     ||
+ ||---------------------------------------------------------------------------------------------------||
+>> systemctl get-default //RESULT: graphical.target #Displays the default boot target (e.g., graphical.target)
+>> sudo systemctl set-default multi-user.target #Sets the default boot target to multi-user (text mode)
+>> sudo systemctl isolate graphical.target #Switches the curent session to graphical mode
+>> sudo systemctl isolate emergency.target #Switches the system to emergency mode
+>> sudo systemctl isolate rescue.target #Switches the system to rescue mode
+>> sudo systemctl set-default graphical.target #Sets the default boot target to graphical mode
+
+Interrupt the boot process in order to gain access to a system
+-------------------------------------------
+e + d.break ==> 
+switch-root:/# // Você esta no ambiente de recuperação (initramfs), antes de entrar no sistema Linux real
+>> whoami // Exibi o usuário atual no caso o root
+>> mount | grep /sysroot // Mostra como o sistema real foi montado e verifica se está em modo somente leitura
+>> mount -o remount rw /sysroot // Remonta /sysroot em modo leitura e escrita para permitir alterações
+				    |===// -o => passa opções para o comando mount
+				    |===// remount => muda as opções de uma montagem existente sem desmontá-la
+				    |===// rw => Read Write
+>> mount | grep /sysroot // Mostra como o sistema real foi montado e verfica se está em modo somente leitura
+>> cd /sysroot // Entra no diretório onde o sistema Linux verdadeiro está montado
+switch-root:/sysroot# // Agora você está navegando dentro dos arquivos do sistema instalado
+>> chroot /sysroot // Faz o shell tratar /sysroot como se fosse a raiz (/) do sistema operacional
+sh-4.8# // O prompt mudou pq agora você esta dentro do sistema usando o shell
+>> passwd root // Altera a senha do usuário root
+new password: 
+retype new password:
+>> touch /.autorelabel // Cria um arquivo vazio que informa ao SELinux para recriar todos os rótulos de segurança no próximo boot.
+>> exit // Sai do ambiente chroot e retorna ao shell de recuperação.
+switch-root:/# // Você voltou ao ambiente initramfs.
+>> reboot // Reinicia o computador para carregar normalmente o sistema com a nova senha.
+
+Install, configure and troubleshoot bootloaders
+-------------------------------------------
+bootloaders: One fo the programs that is inicialized when we power up it is called is boatloader(GRUB), which propose is to start the Linux kernel 
+1. Troubleshoot
+"Resuce a CentOS Stream system"
+sh4-4# // Isso significa que você ainda não entrou no sistema instalado
+>> chroot /mnt/sysroot // Faz o shell passar a operar dentro do sistema Linux instalado
+
+bash-4.4#
+>> grub2-mkconfig -o /boot/grub2/grub.cfg // Recria automaticamente o arquivo de configuração do GRUB.
+>> lsblk // Lista todos os discos e partições do computador. (Você precisa descobrir em qual disco instalar o GRUB.)
+>> grub-install /dev/sda // Instala novamente o GRUB no disco.
+>> exit //RESULT: Reboot // Sai do ambiente chroot
+
+>> sudo vim /etc/default/grub // Abre o arquivo onde ficam as configurações padrão do GRUB.
+>> sudo grub2-mkconfig -o /boot/grub2/grub.cfg // Aplica as alterações feitas em /etc/default/grub, gerando um novo grub.cfg.
+>> sudo systemctl reboot // Reinicia o computador para carregar a nova configuração do GRUB.
+
+Diagnse and manage processes
+-------------------------------------------
+|---(Visualização de Processos (ps))--------------------------------------------------------------------------------------------------------------------------------------------|
+| O comando ps (Process Status) é utilizado para exibir informações sobre os processos que estão sendo executados no sistema Linux. Cada processo possui um identificador (PID), | um proprietário, um estado de execução e diversos atributos que podem ser consultados através de diferentes opções do comando. Saber interpretar a saída do os é fundamental   | para monitorar aplicações, identificar problemas de desempenho e administrar processos durante a manutenção do sistema.							|
+|																						|
+|--(ps, ps -a, ps a, ps aux, ps <PID>, ps -U <username>, ps u <PID>, ps l, ps lax, ps fax, ps faux)-----------------------------------------------------------------------------|
+| >> ps # Exibe apenas os processos associados ao terminal atual														|
+| >> ps -a # Exibe processos de todos os usuários que possuem um terminal associado											        |
+| >> ps a # Mostra os processos de todos os usuários no terminal atual, incluindo comandos											|
+| >> ps aux # Lista praticamente todos os processos do sistemas com informações detalhadas (RECURSOS COMPUTACIONAIS)								|
+| >> ps <PID> # Mostra informações apenas do processo informado pelo PID                                                                                                        |
+| >> ps -U <username> # Lista todos os processos pertencentes ao usuário especificado												|
+| >> ps u <PID> # Mostra informações detalhadas do processo utilizando o fomrato orientado ao usuário										|
+| >> ps l # Exibe os processos utilizando o formato longo (long format)														|
+| >> ps lax # Exibe todos os processos em formato longo, incluindo aqueles sem terminal												|
+| >> ps fax # Mostra os processos organizados em formato árvore															|
+| >> ps faux # Exibe a árvore de processos com informações detalhadas no formato user-oriented.											|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|--(Monitoramento em Tempo Real (top))------------------------------------------------------------------------------------------------------------------------------------------|
+| O comando top permite acompanhar, em tempo real, o consumo de recursos do sistema pelos processos em execução. Ele apresenta informações como utilização de CPU, memória RAM, | | tempo de execução e prioridade dos processos, atualizando continuamente a tela. É uma das principais ferramentas utilizadas para identificar processos que estão consumindo   | | recursos excessivos.																				|
+|																						|
+|--(top)------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| >> top  # monitora continuamente os processos e o uso dos recursos do sistema em tempo real											|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|---(Pesquisa de Processos (pgrep))---------------------------------------------------------------------------------------------------------------------------------------------|
+| O comando pgrep localiza processos utilizando critérios como nome do programa, usuário ou outros filtros, evitando a necessidade de procurar manualmente pelos PID.           | | Seu principal objetivo é retornar rapidamente os identificadores dos processos encontrados. É frequentemente utilizado em scripts e em conjunto com outros comandos 		| | administrativos 																				|
+|																						|
+|--(pgrep, pgrep -a <process-name>)---------------------------------------------------------------------------------------------------------------------------------------------|
+| >> pgrep # Procura procesoss utilizando critérios fornecidos pelo usuário													|
+| >> pgrep -a <process-name> # Exibe o PID e o comando completo dos processos cujo nome corresponde a "<process-name>"								|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|---(Prioridade de Processos (nice & renice))-----------------------------------------------------------------------------------------------------------------------------------|
+| O Linux utiliza o valor nice para definir a prioridade de agendamento de um processo pelo escalonador do kernel. Quanto menor o valor nice (inclusive negativo), maior será   | | sua prioridade de execução; quanto maior o valor, menor será sua prioridade. O comando nice define a prioridade ao iniciar um processo, enquanto renice altera a prioridade de| | um processo já existente 																			|
+|																						|
+|--(nice ,nice -n, renice)------------------------------------------------------------------------------------------------------------------------------------------------------|
+| >> nice -n <num> <process>																			|
+| >> nice -n <negative-num> <process>																		|
+| >> renice <num> <PID>																				|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|---(Sinais de Processos kill e pkill)------------------------------------------------------------------------------------------------------------------------------------------|
+| Os sinais (signals são mecanismos utilizados pelo kernel para enviar notificações ou comandos aos processos em execução. Eles permitem interromper, pausar, continuar,        | | reiniciar ou finalizar processos de maneira controlada ou forçada. O comando kill envia sinais para um PID específico, enquanto o pkill envia sinais para processo encontrados| | pelo nome) 																					|
+|		
+		|
+|--(kill -l, kill -KILL, kill -SIGKILL, kill -9, pkill <PROCESS-NAME>)----------------------------------------------------------------------------------------------------------|
+| >> kill -l #Lista todos os sinais disponíveis no sistema; 															|
+| >> kill -SIGHUP <PID> #Envia o sinal HUP, normalmente utilizado para recarregar configurações											|
+| >> kill -KILL <PID> #Finaliza imediatamente o processo utilizando SIGKILL													|
+| >> kill -9 <PID> #Utiliza o SIGKILL 																		|
+| >> kill -SIGKILL <PID> #Utiliza o SIGKILL																	|
+| >> pkill -KILL <PROCESS-NAME> #Encerra todos os processos chamados "bash" utilizando SIGKILL											|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|--(Principais Sinais do Linux)-------------------------------------------------------------------------------------------------------------------------------------------------|
+| Cada sinal posssui uma finalidade específica e é tratado pelo kernel de forma padronizada. Alguns sinais podem ser interceptados pelo processo para executar ações antes de   | | finalizar, enquanto outros, como o SIGKILL, não podem ser ignorados. Conhecer os sinais mais importantes é essencial para administrar processos corretamente			|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|																						|
+|--(SIGSTOP, SIGCONT, SIGKILL, SIGHUB)------------------------------------------------------------------------------------------------------------------------------------------|
+| SIGSTOP #Suspende imediatamente a execução de um processo, sem encerrá-lo													|
+| SIGCOUNT #Retoma a execução de um processo previamente suspenso														|
+| SIGKILL #Encerra imediatamente um processo e não pode ser interceptado													|
+| SIGHUP #Solicita ao processo que recarregue suas configuraçõesou reinicie sua sessão												|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|--(Controle de Jobs)-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| O shell do Linux permite controlar processos iniciados pelo próprio terminal através do mecanismo de jobs. Um processo pode ser executado em primeiro plano (foreground) ou em| | segundo plano (background), sendo possível pausá-lo, retomá-lo ou alterar entre esses estados. Esse recurso facilita a execução simultânea de múltiplas tarefas no terminal;  |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+|																						|
+|--(fg, bg, jobs)---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| fg #Move um job para execução em primeiro plano 																|
+| bg #Move um job para execução em segundo plano 																|
+| jobs #Lista todos os jobs controlados pelo shell atual 															|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|--(Arquivos abertos)-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| No Linux, praticamente tudo é tratado como arquivo, incluindo dispositivos, sockets e pipes. O comando lsof (List Open Files) mostra quais arquivos estão atualmente abertos  | | por processos em execução. Essa ferramenta é muito utilizada para descobrir quem está utilizando um determinado arquivo ou porta de rede					|
+| 																						|
+|--(lsof -p, lsof)--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| >> lsof -p <PID>																				|
+| >> lsof <path>																				|
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+
+|--(Locate and analyze system log files)----------------------------------------------------------------------------------------------------------------------------------------|
+|
+| Diretório de Logs
+| O diretório /var/log/ armazena os arquivos de log utilizados pelo sistema operacional e seus serviços
+| >> ls /var/log/ # Lista todos os arquivos e diretórios de log armazenados em /var/log
+| >> grep -r 'ssh' /var/log/
+|
+| Log de Autenticação
+| O arquivo /var/log/secure registra eventos relacionados à autenticação e segurança do sistema
+| >> less /var/log/secure # Abre o log de autenticação para leitura página por página
+| 
+| Log Geral
+| O arquivo /var/log/messages armazena mensagem gerais geradas pelo kernel e pelos serviços do sistema
+| >> less /var/log/messages # O arquivo /var/log/messages armazena mensagens gerais geradas pelo kernel e pelos serviços do sistema
+| 
+| Monitoramento Contínuo
+| >> tail -F /var/log/secure # Exibe continuamente novas entradas adicionadas ao log de autenticação
+|
+| Localização de Executáveis
+| O comando which informa o caminho completo de um executável encontrado na variável PATH
+| >> which sudo # Exibe o caminho completo do executável sudo
+|
+| Visualização Geral do Journal
+| O comando journalctl consulta os registros armazenados pelo serviço systemd-journalId
+| >> journalctl # Exibe todos os registros armazenados no journal
+| >> journalctl -e # Abre o jornal já posicionado no final dos registros
+|
+| Monitoramento em Tempo Real
+| O journalctl -f acompanha novos registros do jornal conforme eles são gravados
+| >> journalctl -f 
+| >> CRTL + C
+|
+| Filtragem por Prioridade
+| Cada registro do jornal possui um nível de severidade que pode ser utilizado como filtro
+| >> journalctl -p err # Exibe apenas mensagens classificadas como erro
+| >> journalctl -p TAB + TAB # Mostra os níveis de prioridade por autocompletar
+| 
+| Filtragem por Data e Hora
+| O journal pode ser consultado utilizando intervalos específicos de tempo.
+| >> journalctl -S 02:00 # Exibe registrosa partir das 02:00 
+| >> journalctl -S 01:00 -U 02:00 # Exibe registros entre 01:00 e 02:00
+| >> journalctl -S '2021-11-16 12:04:55' # Exibe registros a partir da data e hora especificadas
+| 
+| Logs por inicialização
+| O jornal separa os registros de cada inicialização do sistema em boots indepentes
+| >> journalctl -b 0 # Exibe os logs da inicialização atual
+| >> journalctl -b -1 # Exibe os logs da inicialização anterior
+| 
+| Journal Persistent
+| O diretório /var/log/jopurnal permite que os registros do journal sejam mantidos após reinicializações
+| >> mkdir /var/log/journal/ # Cria od iretório utilizado para armazenar o jounrla de forma persistente
+| 
+| Filtragem por Executável
+| O journalctl pode exibir apenas registros gerados por um executável específico 
+| >> journalctl /bin/sudo # Exibe os registros gerados pelo executável sudo
+| 
+| Filtragem por Serviço
+| O journalctl permite visualizar apenas os logs pertencentes a uma unidade (unit) do systemd.
+| >> journalctl -u sshd.service # Exibe apenas os registros do serviço SSH
+| 
+| Histórico de Logins (lastlog)
+| O comando lastlog exibe a data e a hora do último login de cada usuário do sistema. # Exibe o último login registrado para todos os usuário do sistema
+|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+Gerenciamento de Perfis de Desempenho (TuneD)
+
+O TuneD é um serviço do Linux que ajusta automaticamente configurações do sistema através de perfis, otimizando desempenho, economia de energia ou baixa latência conforme o uso.
+
+Inicialização e Instalação
+Nesta etapa você instala o TuneD e inicia o serviço para que ele possa gerenciar os perfis de otimização
+>> sudo yum install tuned # Instala o pacote TuneD
+>> sudo systemctl enable --now tuned # Exibe o status atual do serviço TuneD
+
+Verificar Estado Atual
+Esses comandos permitem verificar se o TuneD está funcionando corretamente e qual perfil está em uso
+>> tuned-adm active # Mostra o perfil TuneD atualmente ativo
+>> tuned-adm verify # Verifica se as configurações aplicadas correspondem ao perfil ativo
+
+Explorar Perfis Disponíveis
+Aqui você visualiza onde os perfis ficam armazenados e quais estão disponíveis no sistema
+>> ls /usr/lib/tuned # Lista os perfis padrão fornecidos pelo sistema
+>> ls /etc/tuned # Lista perfis personalizados criados pelo administrador
+>> man tuned.conf # Abre o manual da configuração do TuneD
+>> tuned-adm list # Lista todos os perfis disponíveis
+
+Aplicar Perfis
+Esses comandos alteram o comportamento do sistema aplicando um perfil específico
+>> tuned-adm profile balanced # Ativa o perfil balanceado entre desempenho e economia
+>> sudo tuned-adm profile thrughput-performance # Ativa o perfil otimizado para alto desempenho
+>> sudo tuned-adm profile virtual host powersave # Ativa os perfis virtual-host e powersave simultaneamente
+
+Informações e Recomendações
+Esses comandos exibem detalhes do perfil ativo e sugerem o perfil mais adequado para o hardware
+>> tuned-adm profile_info # Exibe informações detalhadas do perfil ativo
+>> tuned-adm recommand # Recomenda automaticamente o melhor perfil para o sistema
+
+Ajuste Automático
+Esses comandos permitem que o TuneD escolha e gerencie automaticamente os perfis
+>> tuned-adm auto_profile # Seleciona automaticamente um perfil recomendado
+>> tuned-adm profile_mode # Mostra como o TuneD está gerenciando os perfis (manual ou automático)
+
+Ajuda
+Exibe todas as opções disponíveis do utilitário TuneD
+>> tuned-adm --help # Mostra a ajuda e os comandos disponíveis do tuned-adm
+
+Configuração de Dynamic Tuning 
+O Dynamic Tuning permite que o TuneD ajuste parâmetros dinamicamente conforme a carga do sistema
+>> grep "dynamic_tuning" /etc/tuned/tuned-main.conf
+>> sudo vi /etc/tuned/tuned-main.conf
+>> sudo systemctl restart tuned.service
+>> grep "dynamic_tuning" /etc/tuned/tuned-main.conf

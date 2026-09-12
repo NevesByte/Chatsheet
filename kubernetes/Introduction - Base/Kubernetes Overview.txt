@@ -1,0 +1,21 @@
+Kubernetes Architecture
+
+Api Server # endpoints
+etcd # key-value store
+Kubelet # Agent that runs on each node in the cluster
+Container Runtime # Underlining software used to run containers
+Controller # Decide to initialize, notify and respond when a container fails
+Scheduler # Ditribute containers accross multiple nodes
+
+Master 	      vs     Worker Nodes
+[API server]  	     [kubelet]
+  ||	      	     [container runtime]
+[Controller]
+[Scheduler]
+[etcd]
+
+>> kubectl run hello-minikube
+>> kubectl cluster-info
+>> kubectl get nodes
+
+

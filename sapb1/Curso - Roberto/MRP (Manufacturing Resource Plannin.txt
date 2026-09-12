@@ -1,0 +1,59 @@
+MRP (Manufacturing Resource Planning - Planejamento de recursos de mateirias)
+O que eu preciso produzir ? O que eu preciso comprar ? Quais itens preciso transferir de estoque ?
+[Pedido de Venda]=============|
+[Estoque]=====================|    |-----|===> SCs / Pedido de Compra 
+[Estrutura do Produto]========|====| MRP |===> Ordens de Produção 
+[SCs, PCs, OPs, existentes]===|====|-----|===> Transferência de estoque
+[Contratos]===================|
+[Previsões de vendas]=========|
+
+Cenário A
+ - Produto: Lousa (PA049) - OEC
+ - Estoque mínimo 20
+ - Item de Compra Mínimo do Fornecedor 6
+ - Múltiplos: 3
+ - Fornecedor: 5 dias para entregar
+ - Em estoque = 0
+ -----------------------
+ |Produto = Lousa      |
+ |Em estoque: 0        |
+ |Recomendação 21 Itens|
+ -----------------------
+
+Cadastro do Item
+--(Dados de planejamento)--
+Método de planejamento: MRP
+Método de suprimento: Comprar
+Solicitar múltiplos de: 3
+Tempo de processamento: 5 Dias
+
+MRP/Assistente de MRP
+[+ / -] Criar um novo cenário
+[Nome do cenário]
+[Data Início]
+[Data Termino]
+[Visualizar dados em perídos de 1 Dias]
+[Comprimento do horizonte de planejamento 32 Dias]
+[+ / -] Todos os itens
+[+ / -] Itens selecionados
+[+ / -] Empresa - consolidar estoque, demanda e fornecimento existentes apenas no estoque predefinido
+[+ / -] Depósito - Incluir inventário, demanda e fornecimento separadamente para cada depósito
+-|grid|-
+//Com estoque existente | //Com demanda | //Com fornecimento | //Código do depósito
+      [+ / -]                [+ / -]            [+ / -]		     [+ / -]
+
+Fontes de demanda e fornecimento a serem incluídas no cálculo de MRP
+// Selecione os documentos que devem entrar no cálculo do MRP
+// Nível do estoque; Mínimo, Máximo, Necessário
+
+[Gravar Recomendações]
+	||=> [Finalizar]
+
+/MRP/Recomendações do MRP
+Selecionar as recomendações
+	||=> Selecionar o tipo de documento
+		//Ordem de produção, Tranferência de Estoque e Pedido de Compra
+
+
+
+

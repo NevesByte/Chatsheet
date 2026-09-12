@@ -1,0 +1,199 @@
+Docker Swarm
+Container Orchestration Introduction
+"Set of tools that helps host containers in a production enviroment"
+>> docker service create --replicas=100 nodejs
+
+Swarm Setup
+>> docker swarm init
+>> docker node ls
+//WORKER
+>> docker swarm join-token worker
+	>> docker swarm join --token [code] 
+//AVAILABILITY
+ => Active : Worker can assign tasks
+ => Pause : Taks are running, but worker can´t accept more tasks
+ => Drain : Worker doesn´t assign new tasks to the node
+//MANAGER STATUS
+ => NO VALUE : Worker Node
+ => Leader : Primary manager node
+ => Reachable : Node is manager node, but it is still waiting
+ => Unavailable : Manager that can´t communicate with other leaders
+
+Swarm Operations
+Promote a Worker to Manager
+>> docker node promote worker1 
+Demote a Manager to Worker
+>> docker node demote worker1
+Draining a Node
+>> docker node update --availability drain worker1
+Deleting a Node
+>> docker node update --availability drain worker2
+>> docker swarm leave
+
+Swarm High Avaialbility - Quorum
+Distributed consensus - RAFT
+"Decides who will be the leader among the trio"
+"Who sends the request first"
+"Reelection wether leader goes out"
+"Each intructions need to be notified for other manager workers, if the majority says yes, it can continue, if not, then it is immediately interrupted. Besides tha using this approval method, it contributes to consistency among worker's databases"
+
+Quorum
+Is the minimum number of a member in a group that must be present at any of its meeting to make that proceedment valid
+   => Quorum = (number of members / 2) + 1 | ;) ABS
+Calculating the fault tolerance of n nodes, we use
+   => Fault Tolerance of n members = (number of members - 1) / 2
+
+Odd or Even 
+Odd ! Because in case we have a separated enviroment the fault tolerance will not affect the workflow of nodes
+
+Distributing Managers
+"It is recommend distribute managers equally across data-center, availabilities zones ..."
+7 managers = 3,3,2
+
+What happens when it fails
+>> docker swarm init --force-new-cluster
+>> docker node promote
+
+Auto-Lock
+Lock your Swarm Cluster
+>> docker swarm init --autolock=true
+>> docker swarm update --autolock=true
+>> docker swarm unlock
+>> docker swarm unlock-key
+
+Swarm Services
+>> docker service create --name=firstservice --replicas=3 httpd
+>> docker service create -p 80:80 httpd:alpine
+>> docker service ls
+>> docker service ps firstservice
+
+Service Inspect
+>> docker service inspect firstservice --pretty
+
+Service Logs
+>> docker service logs firstservice
+
+Delete a service
+>> docker service rm firstservice
+
+Scaling Rolling Updates and Rollbacks
+Scale up
+>> docker service create -p 80:80 web
+>> docker service update --replicas=3 -p 80:80 web
+>> docker service update --replicas=1 -p 80:80 web
+>> docker service scale <service>=<replicas>
+
+Rolling Updates
+>> docker service update -p 80:80 --image=web:2 web
+>> docker service update -p 80:80 --update-delay 60s --image=web:3 web
+>> docker service update -p 80:80 --update-parallelism 3 --image=web:2 web
+>> docker service inspect web
+>> docker service update -p 80:80  --update-failure-action pause|continue|rollback --image=web:2 web
+>> docker service update --rollback web
+
+Swarm Services Types
+
+Replicated Services
+>> docker service create --replicas=5 web
+>> docker service inspect web --pretty | grep -i "service mode"
+
+Global Services
+>> docker service create --name agente --mode=global agent
+
+Placement in Swarm
+ => Batch Processing
+       >> docker node update --label-add type=cpu-optimized worker1
+ => Web Servers
+       >> docker node update --label-add type=memory-optimized worker2 
+ => Realtime analytics
+       >> docker node update --label-add type=gp worker3
+>> docker service create --constraint=node.labels.type==cpu-optimized batch-processing
+>> docker service create --constraints=node.labels.type==memory.optimized realtime-analytics
+>> docker service create --constraints=node.labels!=memory-optimized web
+>> docker service create --constraint=node.role==worker web
+
+Docker Config
+
+Docker Volume
+>> docker run -v /tmp/nginx.conf:/etc/nginx/nginx.conf nginx
+>> docker service create --replicas=4 -v /tmp/nginx.conf:/etc/nginx/nginx.conf --name=nginx nginx
+
+>> dcker config create config-conf {local-path}
+>> docker config create nginx-conf /tmp/nginx.conf
+
+docker service create --config src=config-conf, target={container-path} --replicas = 4 nginx
+>> docker service create --replicas=4 --config src=nginx-conf, target="etc/nginx/nginx.conf" nginx
+
+{docker config create config-conf {local-path}
+ docker service update --config config-conf {container-path} <service-name>}
+	>> docker service update --config-rm cnfig-conf nginx
+	>> docker service update --config-add config-conf nginx
+>> docker service update --config-rm nginx-conf nginx
+>> docker config rm nginx-conf
+>> docker service update --config-rm nginx-conf --config-add nginx-conf-new nginx
+
+docker config create config-conf {local-path}
+docker service update/create --config source=config-conf target={container-path} 
+docker service update --config-add/--config-rm config-conf <service-name>
+
+
+Docker Overlay Network
+ - Overlay network is a kind of network that group each docker host into one using a global network that would be "overlay network"
+>> docker network create --driver overlay my-overlay-network
+>> docker network create --driver overlay --subnet 10.15.0.0/16 my-overlay-network
+>> docker network create --driver overlay --attachable my-overlay-network
+>> docker network create --driver overlay --dns=8.8.8.8 my-overlay-network
+>> docker network create --driver overlay --opt-encrypted my-overlay-network
+>> docker service create --network my-overlay-network my-web-service
+docker network create --driver none/host/overlay/bridge --subnet [ip]/[cidr] --attachable --opt-encrypted <my-net-name>
+PORTS
+TCP 2377         | Cluster Management Communications (Manager Node Communication)
+TCP and UDP 7946 | Communication among nodes/Container Network Discovery
+UDP 4789	 | Overlay network traffic
+
+Ingress Network (Overlay Network) = 4789
+ - Work as a loadbalancer to all the mapped ports (host vs container), redirecting the traffic
+ - Routing Mesh: Announcement in the port for all conected hosts 
+ - AES Encryption
+
+Overlay Network Deletion
+>> docker network rm my-overlay-network
+>> docker network prune
+
+Publishing Ports
+>> docker service create -p 80:5000 my-web-server
+>> docker service create --publish published=80, target=5000 my-web-server
+>> docker service create -p 80:5000/udp my-web-server
+
+**IPVlan
+Default MacVLAN Network
+"Legacy applications that need containers to look like physical hosts on network with unique MAC Adress. Used for multiple containers to communicate across differentt docker hosts. L3 Bridge"
+>> docker network create --driver mcvlan -o parente=eth0 my-overlay-network
+bridge 		    | Traffic goes through a physical device on the host
+802.1q trunk bridge | Traffic goes through 802.1q sub-interface. Allows control over routing and at a more granular
+
+Docker Stack = [Docker Compose] in Swarm version
+composse.yml
+[version]
+[services]
+	[service name]
+		[image]: [image-value]
+		[deploy]:
+			[replicas]: [replicas-value]
+			[placement]:
+				[constraints]:
+				  - node.role == manager
+		[healthcheck]:
+			[test]: ["CMD", "curl", "-f", "<http>"]
+			[interval]: 1m30s
+			[timeout]: 10s
+			[retries]: 3
+			[start_period]: 40s
+>> docker stack deploy --compose-file docker-compose.yml
+
+Stack Commands
+>> docker stack deploy -c docker-compose.yml minha-stack
+>> docker stack ls
+>> docker stack services (nome_da_stack + _ + service_name)
+>> docker stack ps
+>> docker stack rm minha-stack
